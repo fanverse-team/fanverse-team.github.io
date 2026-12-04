@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-04",
- "seq": 45,
+ "seq": 46,
  "status": {
   "arena": {
    "ok": true,
@@ -10,7 +10,7 @@
   "tmc": {
    "ok": true,
    "at": "2026-12-04",
-   "count": 7
+   "count": 8
   },
   "wikiDome": {
    "ok": true,
@@ -65,6 +65,7 @@
   {"id":"e42","artist":"IU","genre":"韓流","title":"2027 IU WORLD TOUR CONCERT","venue":"高雄國家體育場","d":[["2027-02-13",""],["2027-02-14",""]],"src":["wikiStadium"],"auto":true,"priceCheckedAt":"2026-12-02"},
   {"id":"e24","artist":"BIGBANG","genre":"韓流","title":"BIGBANG 高雄演唱會","venue":"高雄國家體育場","d":[["2027-02-27",""],["2027-02-28",""]],"price":"NT$2,980–9,430","platform":"寬宏售票","note":"部分報導列為 2/26–28 三場，請以主辦公告為準","src":["bw27","wikiStadium"],"priceCheckedAt":"2026-12-03"},
   {"id":"e25","artist":"周蕙","genre":"華語","title":"周蕙 高雄巨蛋演唱會","venue":"高雄巨蛋","d":[["2027-02-27",""]],"price":"NT$800–4,680","platform":"寬宏售票","src":["bw27","wikiKH"],"priceCheckedAt":"2026-12-03"},
+  {"id":"e46","artist":"黃小琥","genre":"華語","title":"《現在那邊是幾點》黃小琥2027巡迴演唱會","venue":"台北流行音樂中心","d":[["2027-02-27",""]],"src":["tmc"],"auto":true,"priceCheckedAt":"2026-12-04"},
   {"id":"e26","artist":"TOMORROW X TOGETHER（TXT）","genre":"韓流","title":"TXT 高雄演唱會","venue":"高雄巨蛋","d":[["2027-03-06",""],["2027-03-07",""]],"src":["bw27","wikiKH"],"priceCheckedAt":"2026-12-04"},
   {"id":"e27","artist":"都敬秀 D.O.","genre":"韓流","title":"都敬秀 D.O. 台北演唱會","venue":"台北流行音樂中心","d":[["2027-03-13",""],["2027-03-14",""]],"src":["bw27"],"priceCheckedAt":"2026-12-04"},
   {"id":"e28","artist":"頑童 MJ116","genre":"華語","title":"頑童 MJ116《OGS》台北大巨蛋演唱會","venue":"台北大巨蛋","d":[["2027-03-20",""],["2027-03-21",""]],"src":["bw27","wikiDome"],"priceCheckedAt":"2026-12-04"},
