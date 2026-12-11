@@ -1,11 +1,11 @@
 {
  "updated": "2026-12-11",
- "seq": 48,
+ "seq": 49,
  "status": {
   "arena": {
    "ok": true,
    "at": "2026-12-11",
-   "count": 6
+   "count": 7
   },
   "tmc": {
    "ok": true,
@@ -62,6 +62,7 @@
   {"id":"e23","artist":"Tizzy Bac","genre":"華語","title":"Tizzy Bac 台北流行音樂中心演唱會","venue":"台北流行音樂中心","d":[["2027-01-23",""]],"price":"NT$1,600–3,800","platform":"拓元售票","src":["bw27","tmc"],"priceCheckedAt":"2026-12-10"},
   {"id":"e21","artist":"Maroon 5 魔力紅","genre":"歐美","title":"Maroon 5 Asia 2027","venue":"高雄國家體育場","d":[["2027-01-24",""]],"price":"NT$2,500–9,700","platform":"拓元售票","src":["bw27","wikiStadium"],"priceCheckedAt":"2026-12-10"},
   {"id":"e22","artist":"Westlife 西城男孩","genre":"歐美","title":"WESTLIFE 25: THE ANNIVERSARY WORLD TOUR","venue":"高雄巨蛋","d":[["2027-01-30","19:30"]],"price":"NT$2,980–8,680","platform":"拓元售票","src":["tvbs","bw27","tvbsWest","wikiKH"],"prices":[["VIP 限量套票","NT$9,180"],["非輪椅區身障優惠票（陪同票）","NT$1,990"],["輪椅區身障優惠票（陪同票）","NT$1,490"]],"priceCheckedAt":"2026-12-10"},
+  {"id":"e49","artist":"TAEMIN","genre":"其他","title":"TAEMIN WORLD TOUR〈LiMiNaL〉in TAIPEI","venue":"台北小巨蛋","d":[["2027-02-09",""]],"src":["arena"],"auto":true,"priceCheckedAt":"2026-12-11","price":"NT$800–6,980","autoPrice":true,"priceSrc":["泰民2/9首攻台北小巨蛋 12/17會員預售、12/18寬宏全面開賣 票價800至6,980元","https://sunmedia.tw/news/collaborative/6Q9RBBQvuq9M0FzrLGodbJnCl1OOe9cXKhuBSVii1NPy9iJgp6a4kbdxiEmV2bDLe"]},
   {"id":"e42","artist":"IU","genre":"韓流","title":"2027 IU WORLD TOUR CONCERT","venue":"高雄國家體育場","d":[["2027-02-13",""],["2027-02-14",""]],"src":["wikiStadium"],"auto":true,"priceCheckedAt":"2026-12-05","price":"NT$2,026–2,027","autoPrice":true,"priceSrc":["2027演唱會資訊》BIGBANG、IU、蔡依林、太妍！台灣演唱會時間總整理","https://news.tvbs.com.tw/entertainment/music/4043515"],"platform":"寬宏售票"},
   {"id":"e24","artist":"BIGBANG","genre":"韓流","title":"BIGBANG 高雄演唱會","venue":"高雄國家體育場","d":[["2027-02-27",""],["2027-02-28",""]],"price":"NT$2,980–9,430","platform":"寬宏售票","note":"部分報導列為 2/26–28 三場，請以主辦公告為準","src":["bw27","wikiStadium"],"priceCheckedAt":"2026-12-10"},
   {"id":"e25","artist":"周蕙","genre":"華語","title":"周蕙 高雄巨蛋演唱會","venue":"高雄巨蛋","d":[["2027-02-27",""]],"price":"NT$800–4,680","platform":"寬宏售票","src":["bw27","wikiKH"],"priceCheckedAt":"2026-12-10"},
