@@ -1,11 +1,11 @@
 {
  "updated": "2026-12-22",
- "seq": 51,
+ "seq": 52,
  "status": {
   "arena": {
    "ok": true,
    "at": "2026-12-22",
-   "count": 7
+   "count": 8
   },
   "tmc": {
    "ok": true,
@@ -72,6 +72,7 @@
   {"id":"e47","artist":"GLAY","genre":"日本","title":"GLAY Taipei LIVE 2027 “EXOFIRE”","venue":"台北流行音樂中心","d":[["2027-03-06",""],["2027-03-07",""]],"src":["tmc"],"auto":true,"priceCheckedAt":"2026-12-21","price":"NT$3,000–5,800","autoPrice":true,"priceSrc":["睽違9年返台開專場！GLAY明年3月登北流 放話先學台語再來","https://tw.news.yahoo.com/%E7%9D%BD%E9%81%959%E5%B9%B4%E8%BF%94%E5%8F%B0%E9%96%8B%E5%B0%88%E5%A0%B4-glay%E6%98%8E%E5%B9%B43%E6%9C%88%E7%99%BB%E5%8C%97%E6%B5%81-%E6%94%BE%E8%A9%B1%E5%85%88%E5%AD%B8%E5%8F%B0%E8%AA%9E%E5%86%8D%E4%BE%86-075214371.html"],"platform":"拓元售票"},
   {"id":"e48","artist":"L’Arc-en-Ciel 35th L’Anniversary","genre":"其他","title":"L’Arc-en-Ciel 35th L’Anniversary TOUR -BEYOND- in TAIPEI","venue":"台北小巨蛋","d":[["2027-03-06",""],["2027-03-07",""]],"src":["arena"],"auto":true,"priceCheckedAt":"2026-12-09","price":"NT$800–5,980","autoPrice":true,"priceSrc":["L'Arc-en-Ciel彩虹樂團12/9卡友、12/10理想國會員優先購、12/11拓元開賣！時間地點、票價資訊一次看","https://tw.news.yahoo.com/larc-en-ciel%E5%BD%A9%E8%99%B9%E6%A8%82%E5%9C%9836%E3%80%8137%E5%8F%B0%E5%8C%97%E5%B0%8F%E5%B7%A8%E8%9B%8B%E9%96%8B%E5%94%B1%EF%BC%81%E5%84%AA%E5%85%88%E8%B3%BC%E8%B3%87%E6%A0%BC%E6%99%82%E9%96%93%E3%80%81%E7%A5%A8%E5%83%B9%E3%80%81%E5%94%AE%E7%A5%A8%E8%B3%87%E8%A8%8A%E4%B8"],"platform":"拓元售票","ticketUrl":"https://tixcraft.com/activity/detail/27_35thanniv"},
   {"id":"e27","artist":"都敬秀 D.O.","genre":"韓流","title":"都敬秀 D.O. 台北演唱會","venue":"台北流行音樂中心","d":[["2027-03-13",""],["2027-03-14",""]],"src":["bw27"],"priceCheckedAt":"2026-12-22"},
+  {"id":"e52","artist":"〈航海王〉動畫交響音樂會","genre":"華語","title":"〈航海王〉動畫交響音樂會","venue":"台北小巨蛋","d":[["2027-03-17",""]],"src":["arena"],"auto":true,"priceCheckedAt":"2026-12-22"},
   {"id":"e28","artist":"頑童 MJ116","genre":"華語","title":"頑童 MJ116《OGS》台北大巨蛋演唱會","venue":"台北大巨蛋","d":[["2027-03-20",""],["2027-03-21",""]],"src":["bw27","wikiDome"],"priceCheckedAt":"2026-12-22","price":"NT$1,280–5,280","autoPrice":true,"priceSrc":["頑童MJ116首度登上台北大巨蛋！2027演唱會3月連唱兩天，售票日期、票價資訊公開","https://www.elle.com/tw/entertainment/gossip/g74255322/mj116-taipei-dome/"]},
   {"id":"e45","artist":"THE HOUSE OF 溫蒂漫步 We","genre":"華語","title":"THE HOUSE OF 溫蒂漫步 Wendy Wander 2026-2027 ASIA TOUR IN TAIPEI","venue":"台北流行音樂中心","d":[["2027-03-27",""]],"src":["tmc"],"auto":true,"priceCheckedAt":"2026-12-21","price":"NT$1,500–2,500","autoPrice":true,"priceSrc":["快訊｜溫蒂漫步首登北流專場 3/27開唱 12/6中午KKTIX開賣","https://n.yam.com/Article/20261205805672"],"platform":"KKTIX","ticketUrl":"https://kklivetw.kktix.cc/events/thehouseofww"},
   {"id":"e39","artist":"太妍","genre":"韓流","title":"太妍《TAEYEON CONCERT - F.L.Y.》","venue":"台北大巨蛋","d":[["2027-04-03",""]],"src":["wikiDome"],"auto":true,"priceCheckedAt":"2026-12-13","price":"NT$1,880–6,680","autoPrice":true,"priceSrc":["太妍演唱會2027台灣｜2度攻台北大巨蛋！門票票價、座位圖、官方會員搶票攻略","https://news.tvbs.com.tw/entertainment/jk-pop/4052922"]},
