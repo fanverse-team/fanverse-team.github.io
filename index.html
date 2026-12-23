@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-Soj1CnrYUPPcY1HjORa5B4WOOOCz10z7nmIMwI5nGAc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://www.google.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://*.firebaseapp.com https://www.google.com https://recaptcha.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-QX+tHhXIvmlgyxPtMxedWOEyJQ7E0LFyssuWNabWujk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://www.google.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://*.firebaseapp.com https://www.google.com https://recaptcha.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>FANVERSE 追星平台｜全台演唱會情報・同行媒合・周邊交換</title>
 <meta name="description" content="FANVERSE 是台灣的追星平台：整理全台演唱會、表演與展覽場次，找同場的追星夥伴、交換周邊、原價讓票，還能一鍵規劃追星行程與交通。">
@@ -507,9 +507,11 @@ function errMsg(e) {
     'auth/too-many-requests': '嘗試次數太多，請稍後再試', 'auth/network-request-failed': '網路連線失敗，請稍後再試',
     'auth/requires-recent-login': '為了安全，請重新輸入密碼', 'auth/unauthorized-continue-uri': '這個網址目前無法登入，請從 fanverse-team.github.io 開啟',
     'permission-denied': '無法完成這個動作，請確認帳號已完成驗證，或重新整理後再試一次', 'unavailable': '暫時連不上伺服器，請稍後再試',
+    'resource-exhausted': '今天使用人數較多，會員功能暫時達到上限，請稍後再試。場次情報與行程規劃仍可使用',
     'failed-precondition': '資料剛剛更新過，請重新整理頁面',
     'auth/admin-restricted-operation': '目前暫停開放註冊，可以先用訪客模式試玩網站功能', 'auth/operation-not-allowed': '目前暫停開放註冊，可以先用訪客模式試玩網站功能'
   };
+  if (/^app-?check\//i.test(c)) return '安全驗證沒有通過，請重新整理頁面或換個瀏覽器再試';
   return M[c] || '發生錯誤，請稍後再試';
 }
 
@@ -939,21 +941,22 @@ function watchConcertRides() {
   cr.unsub = F.onSnapshot(F.query(F.collection(db, 'rides'), F.where('concertId', '==', want), F.limit(60)), snap => {
     if (S.cRides !== cr) return;
     cr.list = snap.docs.map(d => Object.assign({}, d.data(), { id: d.id })).sort((a, b) => (b.createdAt && b.createdAt.seconds || 9e9) - (a.createdAt && a.createdAt.seconds || 9e9));
-    cr.ready = true; cacheRides(cr.list); loadPubs(cr.list.map(r => r.owner)); S.rideCount[want] = cr.list.length; renderData();
+    cr.ready = true; cacheRides(cr.list); loadPubs(cr.list.map(r => r.owner)); if (cr.list.length < 60) S.rideCount[want] = cr.list.length; else delete S.rideCount[want]; renderData();
   }, e => { if (S.cRides === cr) { cr.ready = true; cr.err = errMsg(e); renderData(); } });
 }
-// 場次頁的「找同行」按鈕顯示這場目前有幾團
+// 場次頁的「找同行」按鈕顯示這場目前有幾團（計數查詢：每 1,000 團只算 1 次讀取；發文或刪文後清掉 S.rideCount 重新計算）
 async function countRides(cid) {
   if (!S.live || !db) return;
   if (S.rideCount[cid] === undefined) {
-    try { const s = await F.getDocs(F.query(F.collection(db, 'rides'), F.where('concertId', '==', cid), F.limit(60))); S.rideCount[cid] = s.size; } catch (e) { return; }
+    try { S.rideCount[cid] = (await F.getCountFromServer(F.query(F.collection(db, 'rides'), F.where('concertId', '==', cid)))).data().count; } catch (e) { return; }
   }
   const b = $('#frBtn'); if (b && S.openCid === cid) b.innerHTML = rideBtnLabel(cid);
 }
-function rideBtnLabel(cid) { const n = S.rideCount[cid]; return n === undefined ? '找同行' : n ? '找同行・' + n + ' 團' + (n >= 60 ? '以上' : '') : '找同行・發起第一團'; }
+function rideBtnLabel(cid) { const n = S.rideCount[cid]; return n === undefined ? '找同行' : n ? '找同行・' + n + ' 團' : '找同行・發起第一團'; }
 
 /* ---------- 管理員、封鎖、檢舉貼文、互評、使用統計 ---------- */
 const ADMINS = ['L1e5CBOsFdSDUCd69QA6nKxha9d2']; // 要增減管理員：這裡和 firestore.rules 的 isAdmin() 一起改
+const POST_COL = { ride: 'rides', trade: 'trades', ticket: 'tickets' }; // 檢舉與後台刪文用：貼文類型 → 資料庫集合
 const isAdmin = () => !!uid() && ADMINS.includes(uid());
 const blocked = id => !!(id && S.blocks[id]);
 function postOps(type, item) {
@@ -1105,7 +1108,7 @@ function vAdmin() {
   const stats = a.stats.length ? '<div class="stats">' + a.stats.slice(0, 14).reverse().map(x => '<div class="st"><i style="height:' + Math.round(x.v / max * 100) + '%"></i><b>' + x.v + '</b><span>' + x.day.slice(5).replace('-', '/') + '</span></div>').join('') + '</div><div class="small muted">每台裝置每天算一次，不記錄任何個人資料</div>' : '<div class="small muted">還沒有資料</div>';
   const reps = a.reports.length ? a.reports.map(r => {
     const t = r.createdAt && r.createdAt.toDate ? msgTime({ createdAt: r.createdAt }) : '';
-    const isMsg = r.reason === '聊天室訊息', banned = a.bans.some(b => b.id === r.who);
+    const isMsg = r.reason === '聊天室訊息' || r.reason === '私訊訊息', banned = a.bans.some(b => b.id === r.who);
     return '<div class="card" style="margin-bottom:8px"><div class="ptop"><span class="pill hot">' + esc(r.reason) + '</span><span class="small muted">' + esc(t) + '</span></div>' +
       '<div class="psub">被檢舉：<b>' + esc(nick(r.who)) + '</b>' + (banned ? '（已停權）' : '') + '・檢舉人：' + esc(nick(r.by)) + '</div>' +
       '<div class="quote">' + esc(str(r.text, 300)) + '</div><div class="actions">' +
@@ -1138,14 +1141,14 @@ async function admAct(kind, x) {
       const r = a.reports.find(y => y.id === x); if (!r) return;
       if (r.reason === '聊天室訊息') await F.deleteDoc(F.doc(db, 'rides', r.rideId, 'chat', r.msgId));
       else if (r.reason === '私訊訊息') await F.deleteDoc(F.doc(db, 'dms', String(r.rideId).slice(3), 'm', r.msgId));
-      else { const [type, id] = String(r.rideId).split(':'); await F.deleteDoc(F.doc(db, type === 'ride' ? 'rides' : 'trades', id)); }
+      else { const [type, id] = String(r.rideId).split(':'); if (!POST_COL[type] || !id) return toast('找不到這篇貼文'); await F.deleteDoc(F.doc(db, POST_COL[type], id)); S.rideCount = {}; }
     }
     toast('已完成'); loadAdmin();
   } catch (e) { toast(errMsg(e)); }
 }
 async function adminDelPost(type, id) {
   if (!isAdmin() || !confirm('以管理員身分刪除這篇貼文？')) return;
-  try { await F.deleteDoc(F.doc(db, type === 'ride' ? 'rides' : type === 'ticket' ? 'tickets' : 'trades', id)); toast('已刪除'); } catch (e) { toast(errMsg(e)); }
+  try { await F.deleteDoc(F.doc(db, POST_COL[type] || 'trades', id)); S.rideCount = {}; toast('已刪除'); } catch (e) { toast(errMsg(e)); }
 }
 
 /* ---------- 分享、加入行事曆 ---------- */
@@ -3377,7 +3380,7 @@ async function deletePost(type, id) {
       const b = F.writeBatch(db);
       reqs.docs.forEach(d => { b.delete(d.ref); if (d.data().status === 'accepted' && S.myReveals[d.id]) b.delete(F.doc(db, 'reveals', uid(), 'to', d.id)); });
       b.delete(F.doc(db, col, id));
-      await b.commit(); closeSheet(); toast('已刪除');
+      await b.commit(); S.rideCount = {}; closeSheet(); toast('已刪除');
     } catch (e) { toast(errMsg(e)); }
   });
 }
@@ -3721,7 +3724,7 @@ async function submitRide(form) {
     const b = F.writeBatch(db);
     b.set(ref, data); b.set(F.doc(db, 'cool', uid()), { at: F.serverTimestamp() });
     if (seatKey(probe)) b.set(seatRef(uid(), probe), { rideId: ref.id, at: F.serverTimestamp() });
-    await b.commit();
+    await b.commit(); S.rideCount = {};
     closeSheet(); S.matchKind = '全部'; S.matchConcert = ''; render(); toast('已發布！');
   } catch (e) { sheetErr(e && e.code === 'permission-denied' && SEAT_KIND[kind] ? '你已經在同一場、同一天有另一個' + kind + '團了' : errMsg(e)); busyBtn(form, false, '發布'); }
 }
@@ -3792,7 +3795,16 @@ async function deleteAccount(form) {
       await del(ms.docs.map(x => x.ref).concat([F.doc(db, 'rides', d.id, 'chatLast', u)])).catch(() => { });
       await del([d.ref]);
     }
+    // 我刊登的讓票（含已下架、已過期）
+    const tks = await F.getDocs(F.query(F.collection(db, 'tickets'), F.where('owner', '==', u))); await del(tks.docs.map(d => d.ref));
     const items = await F.getDocs(F.collection(db, 'myRequests', u, 'items'));
+    // 在別人團裡新增的行前清單與投票：要在撤回申請之前刪，撤回後就沒有權限了
+    for (const d of items.docs) {
+      const x = d.data(); if (x.type !== 'ride') continue; const rid = String(x.targetId);
+      const td = await F.getDocs(F.query(F.collection(db, 'rides', rid, 'todo'), F.where('by', '==', u))).catch(() => ({ docs: [] }));
+      await del(td.docs.map(y => y.ref)).catch(() => { });
+      await del([F.doc(db, 'rides', rid, 'votes', u)]).catch(() => { });
+    }
     const refs = [];
     items.docs.forEach(d => { const x = d.data(); if (x.type === 'ride' || x.type === 'trade') refs.push(targetRef(x.type, String(x.targetId), u)); refs.push(d.ref); });
     await del(refs);
