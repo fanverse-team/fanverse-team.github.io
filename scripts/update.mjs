@@ -36,6 +36,7 @@ export function classify(artist, title, hint) {
   return '其他';
 }
 export function guessArtist(title) {
+  title = title.replace(/^[^《「『【]{0,20}?(?:獨家|冠名)*贊助[\s：:]*/, '');   // 「某某銀行 冠名贊助 藝人」：先去掉贊助文字
   const k = knownArtist(title); if (k) return k.name;
   const br = title.match(/^\s*[《「『【][^》」』】]{1,20}[》」』】]\s*([\s\S]+)$/);
   if (br && /^[\u4e00-\u9fff]{2}/.test(br[1])) title = br[1];
@@ -173,6 +174,15 @@ function htmlToText(html) {
   return { text: h, links };
 }
 const NUM = /(?:NT\$|NTD|TWD|\$)?\s*(\d{1,2},\d{3}|\d{3,5})(?!\d|\s*(?:年|月|日|號|人|萬|席次|個|張|分|場|名|公尺|公里))/g;
+// 2025–2030 的數字很可能是年份：有千分位逗號、前面緊接票價字樣或 $、後面接「元」才當成票價
+function looksLikeYear(raw, before, after) {
+  const n = +raw.replace(',', '');
+  if (n < 2025 || n > 2030 || raw.includes(',')) return false;
+  if (/^\s*(?:年|[\/.\-]\s*\d{1,2}(?!\d)|[^\d\n]{0,20}(?:演唱會|巡迴|巡演|tour|concert))/i.test(after)) return true;
+  return !/(?:\$|票價|全票|售價)[\s:：]*$/.test(before) && !/^\s*元/.test(after);
+}
+// 只有一種票價、或最高與最低價差不到 5%：多半是抓錯，不自動寫入
+const weakPrice = regular => Math.max(...regular) < Math.min(...regular) * 1.05;
 function findVenueMentions(text) {
   const out = [];
   for (const [v, al] of Object.entries(VENUE_ALIAS)) for (const a of al) { let i = -1; while ((i = text.indexOf(a, i + 1)) >= 0) out.push({ i, v, len: a.length }); }
@@ -199,7 +209,7 @@ function extractPrice(html, ev) {
     const regular = [], special = []; let carry = '', last = 0;
     const ms = [...block.matchAll(NUM)];
     ms.forEach((m, idx) => {
-      const n = +m[1].replace(',', ''); if (n < 300 || n > 30000) { last = m.index + m[0].length; return; }
+      const n = +m[1].replace(',', ''); if (n < 300 || n > 30000 || looksLikeYear(m[1], block.slice(Math.max(0, m.index - 8), m.index + m[0].length - m[1].length), block.slice(m.index + m[0].length, m.index + m[0].length + 40))) { last = m.index + m[0].length; return; }
       const gap = block.slice(last, m.index), tailEnd = idx + 1 < ms.length ? ms[idx + 1].index : block.length;
       const tail = block.slice(m.index + m[0].length, tailEnd).split('/')[0];
       const gl = gap.replace(/[$\s:：]/g, '');
@@ -222,10 +232,10 @@ function extractPrice(html, ev) {
     cands.push({ start, end, regular, special, dateHit, near });
   }
   if (!cands.length) return null;
-  const c = cands.find(x => x.dateHit) || (cands.length === 1 ? cands[0] : null);
+  const c = cands.find(x => x.dateHit && !weakPrice(x.regular)) || cands.find(x => x.dateHit) || (cands.length === 1 ? cands[0] : null);
   if (!c) return null;
   const lo = Math.min(...c.regular), hi = Math.max(...c.regular);
-  const res = { price: 'NT$' + lo.toLocaleString('en-US') + (hi > lo ? '–' + hi.toLocaleString('en-US') : ''), confident: c.dateHit };
+  const res = { price: 'NT$' + lo.toLocaleString('en-US') + (hi > lo ? '–' + hi.toLocaleString('en-US') : ''), confident: c.dateHit, weak: weakPrice(c.regular) };
   if (hi === lo && c.special.length) res.price += '（全票）';
   if (c.special.length) res.prices = c.special.slice(0, 6);
   // 售票平台與售票頁：同一段（這個場館名稱之後到下一個不同場館名稱之前）
@@ -362,6 +372,7 @@ export async function enrichPrices(data, g, today, max = 10) {
       const r = extractPrice(html, e);
       if (!r || !r.confident) continue;
       const manual = e.price && !e.autoPrice;
+      if (r.weak && !manual) { log.push('⚠ ' + e.id + ' ' + e.artist + '：只抓到 ' + r.price + '，可能有誤，不寫入，請人工確認｜' + it.url.slice(0, 200)); continue; }
       if (!manual) {
         e.price = r.price; if (r.prices) e.prices = r.prices; else delete e.prices;
         e.autoPrice = true; e.priceSrc = [it.title.slice(0, 80), it.url.slice(0, 300)];
