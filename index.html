@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-QX+tHhXIvmlgyxPtMxedWOEyJQ7E0LFyssuWNabWujk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://www.google.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://*.firebaseapp.com https://www.google.com https://recaptcha.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-G1iTTsI4/iB596lyRT/z7djTIj/EnRXA31sehipz0Ts='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://www.google.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://*.firebaseapp.com https://www.google.com https://recaptcha.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>FANVERSE 追星平台｜全台演唱會情報・同行媒合・周邊交換</title>
 <meta name="description" content="FANVERSE 是台灣的追星平台：整理全台演唱會、表演與展覽場次，找同場的追星夥伴、交換周邊、原價讓票，還能一鍵規劃追星行程與交通。">
@@ -302,7 +302,7 @@ let CONCERTS = [
   { id: 'e21', artist: 'Maroon 5 魔力紅', genre: '歐美', title: 'Maroon 5 Asia 2027', venue: '高雄國家體育場', d: [['2027-01-24', '']], price: 'NT$2,500–9,700', platform: '拓元售票', src: ['bw27'] },
   { id: 'e22', artist: 'Westlife 西城男孩', genre: '歐美', title: 'WESTLIFE 25: THE ANNIVERSARY WORLD TOUR', venue: '高雄巨蛋', d: [['2027-01-30', '19:30']], price: 'NT$2,980–8,680', prices: [['VIP 限量套票', 'NT$9,180'], ['非輪椅區身障優惠票（陪同票）', 'NT$1,990'], ['輪椅區身障優惠票（陪同票）', 'NT$1,490']], platform: '拓元售票', src: ['tvbs', 'bw27', 'tvbsWest'] },
   { id: 'e23', artist: 'Tizzy Bac', genre: '華語', title: 'Tizzy Bac 台北流行音樂中心演唱會', venue: '台北流行音樂中心', d: [['2027-01-30', '']], price: 'NT$1,600–3,800', platform: '拓元售票', src: ['bw27'] },
-  { id: 'e24', artist: 'BIGBANG', genre: '韓流', title: 'BIGBANG 高雄演唱會', venue: '高雄國家體育場', d: [['2027-02-27', ''], ['2027-02-28', '']], price: 'NT$2,980–9,430', platform: '寬宏售票', note: '部分報導列為 2/26–28 三場，請以主辦公告為準', src: ['bw27'] },
+  { id: 'e24', artist: 'BIGBANG', genre: '韓流', title: 'BIGBANG 高雄演唱會', venue: '高雄國家體育場', rn: 'none', d: [['2027-02-27', ''], ['2027-02-28', '']], price: 'NT$2,980–9,430', platform: '寬宏售票', note: '部分報導列為 2/26–28 三場，請以主辦公告為準', src: ['bw27'] },
   { id: 'e25', artist: '周蕙', genre: '華語', title: '周蕙 高雄巨蛋演唱會', venue: '高雄巨蛋', d: [['2027-02-27', '']], price: 'NT$800–4,680', platform: '寬宏售票', src: ['bw27'] },
   { id: 'e26', artist: 'TOMORROW X TOGETHER（TXT）', genre: '韓流', title: 'TXT 高雄演唱會', venue: '高雄巨蛋', d: [['2027-03-06', ''], ['2027-03-07', '']], src: ['bw27'] },
   { id: 'e27', artist: '都敬秀 D.O.', genre: '韓流', title: '都敬秀 D.O. 台北演唱會', venue: '台北流行音樂中心', d: [['2027-03-13', ''], ['2027-03-14', '']], src: ['bw27'] },
@@ -385,6 +385,7 @@ function cleanEvent(e) {
   if (typeof e.platform === 'string' && PLATFORMS[e.platform]) o.platform = e.platform;
   if (Array.isArray(e.prices)) { const p = e.prices.filter(x => Array.isArray(x) && txt(x[0], 30) && txt(x[1], 60)).slice(0, 12).map(x => [txt(x[0], 30), txt(x[1], 60)]); if (p.length) o.prices = p; }
   if (e.auto === true) o.auto = true;
+  if (['none', 'official'].includes(e.rn)) o.rn = e.rn; // 全場實名制：none 不開放讓票、official 只限官方轉讓（查到主辦或售票平台公告才標）
   if (typeof e.ticketUrl === 'string' && TICKET_OK.test(e.ticketUrl) && e.ticketUrl.length < 300 && safeUrl(e.ticketUrl)) o.ticketUrl = safeUrl(e.ticketUrl);
   if (e.autoPrice === true && o.price) o.autoPrice = true;
   if (Array.isArray(e.priceSrc) && typeof e.priceSrc[1] === 'string' && e.priceSrc[1].length < 300 && safeUrl(e.priceSrc[1])) o.priceSrc = [txt(e.priceSrc[0], 80) || '新聞報導', safeUrl(e.priceSrc[1])];
@@ -1764,6 +1765,11 @@ function tkTiers(c) {
   if (!c || c.free || !c.price) return [];
   return [...new Set((String(c.price).match(/\d[\d,]*/g) || []).map(x => +x.replace(/,/g, '')).filter(n => n >= 100 && n <= 50000))].sort((a, b) => a - b);
 }
+// 全場實名制場次：私下換手可能無法入場，不開放讓票或只限官方轉讓
+const RN_MSG = { none: '本場為全場實名制，請依主辦單位或售票平台的官方規定辦理退換票', official: '本場為全場實名制，只能透過售票平台的官方轉讓' };
+const rnOf = cid => { const c = C(cid); return c && RN_MSG[c.rn] ? c.rn : ''; };
+const rnBox = cid => rnOf(cid) ? '<div class="err" style="margin:10px 0">🪪 ' + RN_MSG[rnOf(cid)] + '</div>' : '';
+const tkBlocked = t => rnOf(t.concertId) === 'none' || (rnOf(t.concertId) === 'official' && !(t.via === '官方轉讓' && t.named === true));
 const tkShows = () => CONCERTS.filter(c => tkTiers(c).length && c.d.some(x => x[0] >= todayTW()));
 const ticketById = id => (S.tickets || []).find(t => t.id === id);
 const isTk = id => /^TK-[A-Za-z0-9]{12}$/.test(String(id || ''));
@@ -1776,12 +1782,12 @@ function watchTickets() {
 }
 function vTickets(guest) {
   if (!guest) watchTickets();
-  const kc = C(S.tkC) ? S.tkC : '', tkZone = guest ? [] : todaySessions().filter(c => tkTiers(c).length);
+  const kc = C(S.tkC) ? S.tkC : '', tkZone = guest ? [] : todaySessions().filter(c => tkTiers(c).length && c.rn !== 'none');
   const list = guest ? [] : (S.tickets || []).filter(t => !blocked(t.owner) && t.day >= todayTW() && (!kc || t.concertId === kc) && (t.status !== 'removed' || t.owner === uid()));
   return '<h2 class="vt">周邊交換</h2>' + kindSeg() + (guest ? '' : dmTop()) +
     '<div class="safe">🎫 讓票價格不得超過票面金額，禁止加價刊登、轉售。違者依文化創意產業發展法第 10 條之 1 可處票面金額 10–50 倍罰鍰。</div>' +
     (!guest && tkZone.length ? '<div class="sec" style="margin:4px 0 6px">🔴 近 3 天場次專屬讓票區</div><div class="chips">' + tkZone.map(c => { const d = zoneDay(c); return '<button class="chip' + (S.tkC === c.id ? ' on' : '') + '" data-act="tkZone" data-v="' + esc(S.tkC === c.id ? '' : c.id) + '">🔴 ' + zoneTag(d) + '・' + esc(str(c.noArtist ? c.title : c.artist, 16)) + '・' + esc(str(c.venue, 10)) + '</button>'; }).join('') + '</div>' : '') +
-    (guest ? '<div class="empty">讓票只開放實名會員查看與刊登</div><button class="btn line full" data-act="tab" data-v="me">' + (S.mode === 'out' ? '登入／註冊實名會員' : '前往完成實名註冊') + '</button>' : pickerHtml('tkF', kc, PK_OPT.tkF) +
+    (guest ? '<div class="empty">讓票只開放實名會員查看與刊登</div><button class="btn line full" data-act="tab" data-v="me">' + (S.mode === 'out' ? '登入／註冊實名會員' : '前往完成實名註冊') + '</button>' : pickerHtml('tkF', kc, PK_OPT.tkF) + rnBox(kc) +
       (!S.tkReady ? '<div class="empty">載入中…</div>' : list.length ? '<div class="cgrid">' + list.map(ticketCard).join('') + '</div>' : '<div class="empty">目前沒有讓票</div>')) +
 ''; 
 }
@@ -1791,6 +1797,7 @@ function ticketCard(t) {
   if (t.status === 'removed') return '<div class="card"><div class="err">⛔ 這篇讓票因違反規範（疑似加價轉售）已遭下架</div><div class="swap"><b translate="no">' + esc(c ? sessLabel(c, t.day) : '') + '</b></div><div class="actions"><button class="btn line" data-act="tkDone" data-id="' + esc(t.id) + '">刪除</button></div></div>';
   const actions = mine
     ? '<button class="btn line" data-act="tkDone" data-id="' + esc(t.id) + '">已讓出・下架</button>'
+    : tkBlocked(t) ? rnBox(t.concertId)
     : '<button class="btn pink" data-act="tkAsk" data-id="' + esc(t.id) + '">私訊讓票人</button>';
   return '<div class="card"><div class="ptop"><span class="pill hot">🎫 ' + esc(tag) + '</span><span class="small muted">' + esc(t.via === '官方轉讓' ? '官方平台轉讓' : '現場面交') + '</span></div>' +
     '<div class="swap"><b translate="no">' + esc(c ? sessLabel(c, t.day) : '') + '</b><br><span translate="no">' + esc(str(t.area, 20)) + '</span>・' + num(t.qty) + ' 張</div>' +
@@ -1806,9 +1813,10 @@ function ticketDays(cid) {
   return '<label class="f" for="kD">哪一天</label><select class="in" id="kD">' + ds.map(x => '<option value="' + x[0] + '">' + dinfo(x[0]).full + (x[1] ? ' ' + esc(tm(x[1])) : '') + '</option>').join('') + '</select>';
 }
 function ticketFaceSel(cid) {
+  if (rnOf(cid) === 'none') return rnBox(cid);
   const tiers = tkTiers(C(cid)); if (!tiers.length) return '';
   const range = tiers.length === 2 && /[–~-]/.test(C(cid).price);
-  return '<label class="f" for="kFace">票面金額（每張）</label>' + (range
+  return rnBox(cid) + '<label class="f" for="kFace">票面金額（每張）</label>' + (range
     ? '<input class="in" id="kFace" type="number" inputmode="numeric" min="' + tiers[0] + '" max="' + tiers[1] + '" placeholder="官方票價 NT$' + tiers[0].toLocaleString() + '–' + tiers[1].toLocaleString() + '">'
     : '<select class="in" id="kFace">' + tiers.map(n => '<option value="' + n + '">NT$' + n.toLocaleString() + '</option>').join('') + '</select>');
 }
@@ -1817,7 +1825,7 @@ function ticketForm() {
   if (S.profile && S.profile.minor) return toast('未滿 18 歲無法刊登或詢問讓票');
   if (myOpenTickets().length >= TK_MAX_OPEN) return toast('同時最多刊登 ' + TK_MAX_OPEN + ' 筆讓票，請先下架已讓出的票');
   const shows = tkShows(); if (!shows.length) return toast('目前沒有可刊登讓票的場次');
-  const def = C(S.tkC) && tkTiers(C(S.tkC)).length ? S.tkC : shows[0].id;
+  const def = C(S.tkC) && tkTiers(C(S.tkC)).length ? S.tkC : (shows.find(c => !rnOf(c.id)) || shows[0]).id;
   openSheet('刊登讓票',
     '<form id="tkForm" novalidate><label class="f" for="kCIn">場次</label>' + pickerHtml('kC', def, PK_OPT.kC) +
     '<div class="hint">只能選擇已公布官方票價的場次</div>' +
@@ -1837,6 +1845,9 @@ function ticketForm() {
 async function submitTicket() {
   const cid = $('#kC') && $('#kC').value, c = C(cid);
   if (!c || !tkTiers(c).length) return sheetErr('請選擇已公布官方票價的場次');
+  const rn = rnOf(cid), viaV = ($('#kVia .on') || { dataset: {} }).dataset.v || '面交';
+  if (rn === 'none') return sheetErr(RN_MSG.none);
+  if (rn === 'official' && !(viaV === '官方轉讓' && $('#kNamed').checked)) return sheetErr(RN_MSG.official + '，請選「官方平台轉讓」並勾選實名制票券');
   const day = $('#kD') && $('#kD').value; if (!day || !c.d.some(x => x[0] === day) || day < todayTW()) return sheetErr('請選擇場次日期');
   const area = cleanText($('#kArea').value, 20); if (!area) return sheetErr('請填座位區');
   const qty = +$('#kQty').value, face = Math.round(+$('#kFace').value), price = face;
@@ -1931,6 +1942,7 @@ function scalperCheck(text, t, c) {
 // 私訊讓票人之前：先提醒核對票種與價額
 function tkAsk(id) {
   const t = ticketById(id); if (!t) return;
+  if (tkBlocked(t)) return toast(RN_MSG[rnOf(t.concertId)]);
   if (S.profile && S.profile.minor) return toast('未滿 18 歲無法刊登或詢問讓票');
   openSheet('讓票提醒', '<p style="margin:0 0 14px;line-height:1.7">購買請先確認刊登內容是否符合官方公布之對應票種及價額。</p>' +
     '<div class="actions"><button class="btn pink" data-act="tkGo" data-id="' + esc(id) + '">已確認</button><button class="btn line" data-act="close">再考慮一下</button><button class="btn line" data-act="tkRep" data-id="' + esc(id) + '">檢舉黃牛</button></div>');
@@ -2954,7 +2966,7 @@ function openConcert(id, keep) {
     (pf ? '<dt>售票平台</dt><dd>' + pf + '</dd>' : cf ? '<dt>售票平台</dt><dd><a href="' + PLATFORMS[cf.v] + '" target="_blank" rel="noopener">' + esc(cf.v) + '</a><br>' + crowdTag(cf.n) + '</dd>' : '') +
     (c.sale ? '<dt>開賣資訊</dt><dd>' + esc(c.sale) + '</dd>' : '') + (c.note ? '<dt>注意事項</dt><dd>' + esc(c.note) + '</dd>' : '') + '</dl>' +
     (arts && c.k !== 'concert' ? '' : '<div class="safe" style="margin-top:12px">本站不顯示剩餘票數或是否完售：熱門場次常在開賣幾分鐘內售完，之後也可能釋出退票或加開座位，只有售票頁上的狀態是準的。' + (pf ? '請點上方售票平台查看。' : '') + '購票只走官方售票平台，不要向來路不明的賣家買票。</div>') +
-    (c.auto ? '<p class="src">這一場是系統從場館公開列表自動帶入的，目前沒有票價與售票平台資料。</p>' : '') +
+    (c.auto && !c.price && !c.platform ? '<p class="src">這一場是系統從場館公開列表自動帶入的，目前沒有票價與售票平台資料。</p>' : '') +
     detailExtras(c) + venueBlock(v, c.venue, c.date, !!c.r) +
     '<div class="actions" style="margin-top:10px"><button class="btn line" style="flex:1" data-act="ics" data-id="' + c.id + '">📅 加入行事曆</button><button class="btn line" style="flex:1" data-act="share" data-id="' + c.id + '">🔗 分享這場</button></div>' +
     '<div class="actions" style="margin-top:10px"><button class="btn ' + (rem ? 'ghost' : 'line') + '" data-act="remind" data-id="' + c.id + '">' + (rem ? '★ 已收藏' : c.r ? '☆ 收藏這個展' : '☆ 收藏這場') + '</button>' +
@@ -3861,7 +3873,7 @@ document.addEventListener('click', e => {
     case 'tkDone': ticketDone(id); break;
     case 'tkZone': S.tkC = v || ''; render(); break;
     case 'tkAsk': tkAsk(id); break;
-    case 'tkGo': { const t = ticketById(id); closeSheet(); if (t && t.status !== 'removed') dmOpen(t.owner, '', t.id); } break;
+    case 'tkGo': { const t = ticketById(id); closeSheet(); if (t && t.status !== 'removed' && !tkBlocked(t)) dmOpen(t.owner, '', t.id); } break;
     case 'tkRep': tkRepForm(id); break;
     case 'planFor': closeSheet(); S.ai.concert = id; S.ai.dateIdx = Math.max(0, C(id).d.findIndex(x => x[0] === C(id).date)); S.ai.out = null; go('ai'); break;
     case 'mkind': S.matchKind = v; render(); break;
