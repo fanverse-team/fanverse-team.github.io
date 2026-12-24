@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-sFVbUHRf8pluKY1Rg7N2gxq0i3oV3fe4RSxvqeF2tUo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://www.google.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://*.firebaseapp.com https://www.google.com https://recaptcha.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-52y2D59zhQ0jJm3k8617T1kw95CPVzpfo9KsdazQmxg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://www.google.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://*.firebaseapp.com https://www.google.com https://recaptcha.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>FANVERSE 追星平台｜全台演唱會情報・同行媒合・周邊交換</title>
 <meta name="description" content="FANVERSE 是台灣的追星平台：整理全台演唱會、表演與展覽場次，找同場的追星夥伴、交換周邊、原價讓票，還能一鍵規劃追星行程與交通。">
@@ -1216,6 +1216,12 @@ async function adminDelPost(type, id) {
 }
 // 後台刪文：先刪主文件並寫下刪除紀錄（內容立刻看不到、編號不能重用），再清掉佔位、聊天等子資料，申請名單留到最後
 // 佔位編號要靠主文件計算，所以刪除前先記在這台裝置；中斷後再執行一次，就能接著清完
+// 兩個人之間是否還有其他已確認的同行或交換
+async function linkedPair(a, b) {
+  for (const [x, y] of [[a, b], [b, a]]) for (const [type, col] of [['ride', 'rides'], ['trade', 'trades']])
+    for (const p of fromServer(await F.getDocs(F.query(F.collection(db, col), F.where('owner', '==', x)))).docs) { const q = fromServer(await F.getDoc(targetRef(type, p.id, y))); if (q.exists() && q.data().status === 'accepted') return true; }
+  return false;
+}
 async function adminPurge(type, id) {
   if (!isAdmin()) return 0;
   const post = F.doc(db, POST_COL[type], id);
@@ -1233,6 +1239,12 @@ async function adminPurge(type, id) {
     // 一筆一筆刪：佔位如果已經屬於另一團，規則會拒絕，這時要保留
     for (const w of [plan.owner].concat(list.filter(d => d.data().status === 'accepted').map(d => d.id)))
       await F.deleteDoc(F.doc(db, 'seats', w, 'k', plan.key)).then(() => { n++; }, e => { if (!e || e.code !== 'permission-denied') throw e; });
+  }
+  if (plan && plan.owner) {
+    for (const w of list.filter(d => d.data().status === 'accepted').map(d => d.id)) {
+      try { if (!await linkedPair(plan.owner, w)) { await F.deleteDoc(revealRef(plan.owner, w)); await F.deleteDoc(revealRef(w, plan.owner)); } }
+      catch (e) { if (!e || e.code !== 'permission-denied') throw e; break; } // 沒有權限時略過
+    }
   }
   let refs = [];
   if (type === 'ride') {
@@ -2991,6 +3003,11 @@ function myGroupsCard() {
   }).join('');
   return '<div class="card"><div class="sec" style="margin-top:0">我的同行團</div>' + (rows || '<div class="small muted">還沒有成團的同行。發起或被接受後，會出現在這裡。</div>') + '</div>';
 }
+function revealCard() {
+  const ids = Object.keys(S.myReveals); if (!ids.length) return '';
+  return '<div class="card"><div class="sec" style="margin-top:0">看得到我真實姓名的人</div>' + ids.map(x => (loadPubs([x]), '<div class="rowline"><span translate="no">' + esc(S.pub[x] ? str(S.pub[x].nickname, 20) : '會員') + '</span><button class="btn line" data-act="hideFrom" data-to="' + esc(x) + '">收回</button></div>')).join('') +
+    '<div class="hint">沒有同行或交換關係後，你下次打開網站時會自動收回。對方先前已經看過的無法抹除。</div></div>';
+}
 function vAccount() {
   const p = S.profile, q = S.priv;
   const bd = q && q.birthday && q.birthday.toDate ? q.birthday.toDate() : null;
@@ -3009,7 +3026,7 @@ function vAccount() {
     (p.minor ? '<div class="hint">你的帳號目前不公開姓名與年齡，也無法發起或參加包車、住宿、旅伴等同行團。滿 18 歲後重新登入就能使用。</div>' : '') + '</div>' +
     (isPlus() ? '<div class="card plushero"><div class="rowline"><span><b>✦ FANVERSE Plus</b><br><span class="small muted">' + (S.plus.autoRenew ? fmtDay(S.plus.until) + ' 自動續訂' : fmtDay(S.plus.until) + ' 到期') + '</span></span><button class="btn line" data-act="tab" data-v="plus">管理</button></div></div>'
       : '<div class="card plushero"><div class="rowline"><span><b>升級 FANVERSE Plus</b><br><span class="small muted">收藏不限量、新場次通知、分帳、應援色主題</span></span><button class="btn pink" data-act="tab" data-v="plus">NT$49／月</button></div></div>') +
-    mobCard() + pushCard() + favCard() + myGroupsCard() + (isAdmin() ? '<button class="btn pink full" style="margin-bottom:12px" data-act="tab" data-v="admin">🛠️ 管理員後台</button>' : '') +
+    mobCard() + pushCard() + favCard() + myGroupsCard() + revealCard() + (isAdmin() ? '<button class="btn pink full" style="margin-bottom:12px" data-act="tab" data-v="admin">🛠️ 管理員後台</button>' : '') +
     (Object.keys(S.blocks).length ? '<div class="card"><div class="sec" style="margin-top:0">已封鎖的人</div>' + Object.keys(S.blocks).map(b => (loadPubs([b]), '<div class="rowline"><span>' + esc(S.pub[b] ? str(S.pub[b].nickname, 20) : '會員') + '</span><button class="btn line" data-act="unblock" data-v="' + esc(b) + '">解除封鎖</button></div>')).join('') + '</div>' : '') +
     '<div class="card"><div class="sec" style="margin-top:0">我的申請</div>' + (items || '<div class="small muted">還沒有申請任何媒合或交易</div>') + '</div>' +
     fbCard() +
@@ -3351,8 +3368,9 @@ function startListeners() {
     S.seats = {}; snap.docs.forEach(d => { S.seats[d.id] = String(d.data().rideId || ''); }); renderData();
   }, () => { }));
   S.unsubs.push(F.onSnapshot(F.collection(db, 'reveals', u, 'to'), snap => {
-    S.myReveals = {}; snap.docs.forEach(d => { S.myReveals[d.id] = true; }); loadPubs(Object.keys(S.myReveals)); renderData();
+    S.myReveals = {}; snap.docs.forEach(d => { S.myReveals[d.id] = true; }); loadPubs(Object.keys(S.myReveals)); renderData(); if (S.manage) renderManage();
   }, () => { }));
+  startTidy();
 }
 // 刪除貼文時同一批寫下刪除紀錄，之後同一編號不能再被使用
 function buryPost(b, type, id) { b.set(F.doc(db, 'tomb', type + '_' + id), { at: F.serverTimestamp() }); b.delete(F.doc(db, POST_COL[type], id)); }
@@ -3415,9 +3433,40 @@ function apply(type, id, force) {
     await commit(b, type === 'ride' ? '已送出申請，等發起人確認' : '已通知對方你有興趣');
   });
 }
-function stillLinkedTo(owner, exceptKey) {
-  return Object.keys(S.myItems).some(k => k !== exceptKey && S.myStatus[k] === 'accepted' && ((S.myItems[k].type === 'ride' ? rideById(S.myItems[k].targetId) : S.trades.find(x => x.id === S.myItems[k].targetId)) || {}).owner === owner);
+// 目前和我有「已確認」同行或交換的人，以及我每一團的實際人數；skip 是正要退出或刪除的那一篇
+// 有任何一筆讀不到（例如斷線）就丟出錯誤，呼叫的地方要保留現狀，不能當成沒有關係
+function fromServer(s) { if (s.metadata && s.metadata.fromCache) throw new Error('offline'); return s; }
+async function myLinks(skip) {
+  const u = uid(), who = new Set(), rides = [];
+  for (const [type, col, sub] of [['ride', 'rides', 'requests'], ['trade', 'trades', 'interests']]) {
+    for (const p of fromServer(await F.getDocs(F.query(F.collection(db, col), F.where('owner', '==', u)))).docs) {
+      if (type + '_' + p.id === skip) continue;
+      const a = fromServer(await F.getDocs(F.query(F.collection(db, col, p.id, sub), F.where('status', '==', 'accepted'))));
+      a.docs.forEach(d => who.add(d.id));
+      if (type === 'ride') rides.push({ id: p.id, n: a.docs.length, r: p.data() });
+    }
+  }
+  for (const d of fromServer(await F.getDocs(F.collection(db, 'myRequests', u, 'items'))).docs) {
+    const x = d.data(); if (d.id === skip) continue;
+    const q = fromServer(await F.getDoc(targetRef(x.type, x.targetId, u))); if (!q.exists() || q.data().status !== 'accepted') continue;
+    const p = fromServer(await F.getDoc(F.doc(db, x.type === 'ride' ? 'rides' : 'trades', x.targetId))); if (p.exists()) who.add(p.data().owner);
+  }
+  return { who, rides };
 }
+const revealRef = (from, to) => F.doc(db, 'reveals', from, 'to', to);
+// 打開網站時整理：已經沒有同行或交換關係的人，收回公開給他的實名；團的人數和實際名單不同時更正
+async function tidyLinks() {
+  const u = uid(); if (!S.live || !db || !u) return;
+  S.tidyAt = Date.now();
+  const mine = fromServer(await F.getDocs(F.collection(db, 'reveals', u, 'to'))).docs.map(d => d.id);
+  const own = fromServer(await F.getDocs(F.query(F.collection(db, 'rides'), F.where('owner', '==', u)))).docs;
+  if (!mine.length && !own.some(d => num(d.data().memberCount) > 0)) return;
+  const k = await myLinks(); if (uid() !== u) return;
+  for (const id of mine.filter(x => !k.who.has(x))) { await F.deleteDoc(revealRef(u, id)); await F.deleteDoc(revealRef(id, u)).catch(() => { }); }
+  for (const x of k.rides) if (num(x.r.memberCount) !== x.n && x.n < num(x.r.capacity)) await F.updateDoc(F.doc(db, 'rides', x.id), { memberCount: x.n }).catch(() => { });
+}
+function startTidy() { if (!S.tidying) S.tidying = tidyLinks().catch(() => { }).finally(() => { S.tidying = null; }); return S.tidying; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.live && Date.now() - num(S.tidyAt) > 10 * 60e3) startTidy(); });
 function cancelReq(type, id) {
   return withLock(type + id, async () => {
     const u = uid(), key = type + '_' + id, b = F.writeBatch(db);
@@ -3425,13 +3474,18 @@ function cancelReq(type, id) {
     if (type === 'ride') Object.keys(S.seats).forEach(k => { if (S.seats[k] === id) b.delete(F.doc(db, 'seats', u, 'k', k)); });
     b.delete(F.doc(db, 'myRequests', u, 'items', key));
     const owner = await ownerOf(type, id);
-    if (owner && S.myReveals[owner] && !stillLinkedTo(owner, key)) b.delete(F.doc(db, 'reveals', u, 'to', owner));
-    await commit(b, '已取消');
+    const k = owner ? await myLinks(key).catch(() => null) : null, end = k && !k.who.has(owner);
+    if (end && S.myReveals[owner]) b.delete(revealRef(u, owner));
+    if (await commit(b, '已取消') && end) await F.deleteDoc(revealRef(owner, u)).catch(() => { });
   });
+}
+function hideFrom(to) {
+  return withLock('rv' + to, async () => { try { await F.deleteDoc(revealRef(uid(), to)); toast('已收回，對方看不到你的實名了'); } catch (e) { toast(errMsg(e)); } });
 }
 async function revealTo(to) {
   if (S.profile.minor || !to || to === uid() || S.myReveals[to]) return;
   return withLock('rv' + to, async () => {
+    await S.tidying;
     try { await F.setDoc(F.doc(db, 'reveals', uid(), 'to', to), { realName: S.priv.realName, createdAt: F.serverTimestamp() }); toast('已向對方公開你的實名'); }
     catch (e) { toast(errMsg(e)); }
   });
@@ -3464,7 +3518,7 @@ function renderManage() {
     const p = S.pub[x.uid], name = S.revealedToMe[x.uid];
     let act = '';
     if (x.status === 'pending') act = '<button class="btn pink" data-act="accept" data-who="' + esc(x.uid) + '">' + (S.profile.minor ? '接受' : '接受並公開我的實名') + '</button><button class="btn line" data-act="decline" data-who="' + esc(x.uid) + '">婉拒</button>';
-    else if (x.status === 'accepted') act = '<div class="okbox">✓ 已接受' + (name ? '・對方實名：<b>' + esc(name) + '</b>' : '・等對方確認後會顯示實名') + '</div><button class="btn line" data-act="removeMember" data-who="' + esc(x.uid) + '">移除</button>';
+    else if (x.status === 'accepted') act = '<div class="okbox">✓ 已接受' + (name ? '・對方實名：<b>' + esc(name) + '</b>' : '・等對方確認後會顯示實名') + '</div>' + (S.profile.minor || S.myReveals[x.uid] ? '' : '<button class="btn pink" data-act="reveal" data-to="' + esc(x.uid) + '">公開我的實名給對方</button>') + '<button class="btn line" data-act="removeMember" data-who="' + esc(x.uid) + '">移除</button>';
     else act = '<span class="pill">已婉拒</span><button class="btn line" data-act="removeMember" data-who="' + esc(x.uid) + '">刪除紀錄</button>';
     return '<div class="card" style="margin-bottom:8px">' + personBlock(x.uid) + (blocked(x.uid) ? '<div class="hint">你已封鎖這個人</div>' : '') + '<div class="actions">' + act + '</div></div>';
   }).join('');
@@ -3477,6 +3531,7 @@ function renderManage() {
 function accept(who) {
   const m = S.manage; if (!m) return;
   return withLock('acc' + who, async () => {
+    await S.tidying;
     const isRide = m.type === 'ride', b = F.writeBatch(db);
     if (isRide) {
       const r = rideById(m.id);
@@ -3500,8 +3555,9 @@ function removeMember(who) {
     const x = m.list.find(y => y.uid === who), b = F.writeBatch(db);
     b.delete(targetRef(m.type, m.id, who));
     if (m.type === 'ride' && x && x.status === 'accepted') { const r = rideById(m.id); if (r && num(r.memberCount) > 0) b.update(F.doc(db, 'rides', m.id), { memberCount: F.increment(-1) }); if (r && seatKey(r)) b.delete(seatRef(who, r)); }
-    if (S.myReveals[who]) b.delete(F.doc(db, 'reveals', uid(), 'to', who));
-    await commit(b, '已移除');
+    const k = await myLinks(m.type + '_' + m.id).catch(() => null), end = k && !k.who.has(who);
+    if (end && S.myReveals[who]) b.delete(revealRef(uid(), who));
+    if (await commit(b, '已移除') && end) await F.deleteDoc(revealRef(who, uid())).catch(() => { });
   });
 }
 async function deletePost(type, id) {
@@ -3510,10 +3566,14 @@ async function deletePost(type, id) {
       const col = type === 'ride' ? 'rides' : 'trades', sub = type === 'ride' ? 'requests' : 'interests';
       if (type === 'ride') await delRefs(await rideExtraRefs(id));
       const reqs = await F.getDocs(F.collection(db, col, id, sub));
-      const b = F.writeBatch(db);
-      reqs.docs.forEach(d => { b.delete(d.ref); if (d.data().status === 'accepted' && S.myReveals[d.id]) b.delete(F.doc(db, 'reveals', uid(), 'to', d.id)); });
+      const b = F.writeBatch(db), was = reqs.docs.filter(d => d.data().status === 'accepted').map(d => d.id);
+      const k = was.length ? await myLinks(type + '_' + id).catch(() => null) : null, end = k ? was.filter(x => !k.who.has(x)) : [];
+      reqs.docs.forEach(d => b.delete(d.ref));
+      end.filter(x => S.myReveals[x]).forEach(x => b.delete(revealRef(uid(), x)));
       buryPost(b, type, id);
-      await b.commit(); S.rideCount = {}; closeSheet(); toast('已刪除');
+      await b.commit();
+      for (const x of end) await F.deleteDoc(revealRef(x, uid())).catch(() => { });
+      S.rideCount = {}; closeSheet(); toast('已刪除');
     } catch (e) { toast(errMsg(e)); }
   });
 }
@@ -4028,6 +4088,7 @@ document.addEventListener('click', e => {
     case 'applyForce': closeSheet(); apply(el.dataset.type, id, true); break;
     case 'cancelReq': cancelReq(el.dataset.type, id); break;
     case 'reveal': revealTo(el.dataset.to); break;
+    case 'hideFrom': hideFrom(el.dataset.to); break;
     case 'manage': openManage(el.dataset.type, id); break;
     case 'accept': accept(el.dataset.who); break;
     case 'decline': decline(el.dataset.who); break;
