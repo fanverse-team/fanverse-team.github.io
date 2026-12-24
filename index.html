@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-kNasFg/q7CAhgkrXA3O020cxAToQZvrokf7atJE+/z8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://www.google.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://*.firebaseapp.com https://www.google.com https://recaptcha.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-TK02VwToWhvNQeJIdDx9/bJpe875iMicgXO3NRtCod8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://www.google.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://*.firebaseapp.com https://www.google.com https://recaptcha.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>FANVERSE 追星平台｜全台演唱會情報・同行媒合・周邊交換</title>
 <meta name="description" content="FANVERSE 是台灣的追星平台：整理全台演唱會、表演與展覽場次，找同場的追星夥伴、交換周邊、原價讓票，還能一鍵規劃追星行程與交通。">
@@ -1122,46 +1122,53 @@ async function migrateOld(run) {
   }
   a.mig = { users: us.docs.length, u: run ? 0 : u.length, subs: sb.docs.length, g: run ? 0 : g.length };
 }
-function adminTk(nick) {
-  const a = S.admin, open = a.tkrep.filter(r => !r.result), old = a.tkrep.filter(r => r.closedAt && r.closedAt.toMillis && r.closedAt.toMillis() < Date.now() - 90 * 864e5);
-  const want = rnWant(), diff = a.rn ? want.filter(c => a.rn[c.id] !== c.rn).map(c => c.artist).concat(Object.keys(a.rn).filter(id => !want.some(c => c.id === id))) : [];
-  return '<div class="sec">待審的黃牛檢舉（' + open.length + '）</div>' + (open.length ? open.map(r => '<div class="card" style="margin-bottom:8px"><div class="psub">讓票人：<b>' + esc(nick(r.owner)) + '</b>・檢舉人：' + esc(nick(r.by)) + '・刊登 NT$' + num(r.face).toLocaleString() + '</div><div class="psub">系統抓到的官方票價：' + esc(arr(r.found).map(n => 'NT$' + num(n).toLocaleString()).join('／')) + '</div><div class="quote">' + esc(str(r.reason, 200)) + '</div><div class="small muted">檢舉人自行上傳截圖辨識，請先對照官方售票頁再決定。</div><div class="actions"><button class="btn line danger" data-act="adm1" data-v="tkYes" data-id="' + esc(r.id) + '">成立・下架</button><button class="btn line" data-act="adm1" data-v="tkNo" data-id="' + esc(r.id) + '">不成立</button></div></div>').join('') : '<div class="empty">目前沒有</div>') +
-    (old.length ? '<button class="btn line full" data-act="adm1" data-v="tkClean">刪除結案超過 90 天的檢舉（' + old.length + '）</button>' : '') +
-    '<div class="card"><div class="sec" style="margin-top:0">全場實名制名單</div><div class="rowline"><span>' + (!a.rn ? '讀取中…' : diff.length ? '不一致：' + esc(diff.join('、')) : '和場次資料一致（' + want.length + ' 場）') + '</span>' + (diff.length ? '<button class="btn pink" data-act="adm1" data-v="rnSync">同步實名制名單</button>' : '') + '</div>' +
-    a.rnTk.map(t => '<div class="rowline"><span>' + esc(t.concertId) + '・' + esc(str(t.area, 20)) + '・' + esc(nick(t.owner)) + '</span><button class="btn line" data-act="adm1" data-v="tkDown" data-id="' + esc(t.id) + '">下架</button></div>').join('') + '</div>' +
-    '<div class="card"><div class="sec" style="margin-top:0">舊資料整理</div>' + (a.mig ? '<div class="small">會員檔案 ' + a.mig.users + ' 筆，待整理 ' + a.mig.u + ' 筆；訂閱 ' + a.mig.subs + ' 筆，待整理 ' + a.mig.g + ' 筆</div>' : '') +
-    '<div class="actions"><button class="btn line" data-act="adm1" data-v="mig" data-id="check">檢查筆數</button>' + (a.mig && a.mig.u + a.mig.g ? '<button class="btn pink" data-act="adm1" data-v="mig" data-id="run">開始整理</button>' : '') + '<button class="btn line" data-act="adm1" data-v="purge">清理已刪貼文的殘留資料</button></div></div>';
+const admDiff = () => { const a = S.admin, want = rnWant(); return a.rn ? want.filter(c => a.rn[c.id] !== c.rn).map(c => c.artist).concat(Object.keys(a.rn).filter(id => !want.some(c => c.id === id))) : []; };
+const admTicket = t => { const c = C(t.concertId); return esc(c ? sessLabel(c, t.day) : t.concertId) + '・' + esc(str(t.area, 20)) + '・NT$' + num(t.face).toLocaleString(); };
+const admTime = x => esc(x.createdAt && x.createdAt.toDate ? msgTime({ createdAt: x.createdAt }) : '');
+function admTodo(nick) {
+  const a = S.admin, open = a.tkrep.filter(r => !r.result), none = t => '<div class="card none">' + t + '</div>';
+  return '<div class="sec">檢舉（' + a.reports.length + '）</div>' + (a.reports.map(r => {
+    const isMsg = r.reason === '聊天室訊息' || r.reason === '私訊訊息', banned = a.bans.some(b => b.id === r.who);
+    return '<div class="card"><div class="ptop"><span class="pill hot">' + esc(r.reason) + '</span><span class="small muted">' + admTime(r) + '</span></div>' +
+      '<div class="quote" translate="no">' + esc(str(r.text, 300)) + '</div><div class="psub">被檢舉：<b>' + esc(nick(r.who)) + '</b>' + (banned ? '（已停權）' : '') + '・檢舉人：' + esc(nick(r.by)) + '</div><div class="actions">' +
+      '<button class="btn" data-act="admDismiss" data-id="' + esc(r.id) + '">處理完畢</button>' +
+      '<button class="btn line danger" data-act="admDelTarget" data-id="' + esc(r.id) + '">刪除' + (isMsg ? '這則訊息' : '這篇貼文') + '</button>' +
+      (banned ? '' : '<button class="btn line danger" data-act="admBan" data-v="' + esc(r.who) + '">停權此人</button>') + '</div></div>';
+  }).join('') || none('目前沒有檢舉 🎉')) +
+    '<div class="sec">待審的黃牛檢舉（' + open.length + '）</div>' + (open.map(r => '<div class="card"><div class="ptop"><span class="psub">讓票人：<b>' + esc(nick(r.owner)) + '</b></span><span class="small muted">' + admTime(r) + '</span></div>' +
+      '<div class="rowline"><span>刊登價格</span><b>NT$' + num(r.face).toLocaleString() + '</b></div><div class="rowline"><span>截圖上的票價</span><span>' + esc(arr(r.found).map(n => 'NT$' + num(n).toLocaleString()).join('／')) + '</span></div>' +
+      '<div class="quote" translate="no">' + esc(str(r.reason, 200)) + '</div><div class="small muted">檢舉人：' + esc(nick(r.by)) + '。截圖由檢舉人上傳，請先對照官方售票頁再決定。</div>' +
+      '<div class="actions"><button class="btn line danger" data-act="adm1" data-v="tkYes" data-id="' + esc(r.id) + '">成立・下架</button><button class="btn line" data-act="adm1" data-v="tkNo" data-id="' + esc(r.id) + '">不成立</button></div></div>').join('') || none('目前沒有')) +
+    '<div class="sec">意見回饋（' + a.fb.length + '）</div>' + (a.fb.map(f => '<div class="card"><div class="ptop"><span class="pill">' + esc(str(f.type, 10)) + '</span><span class="small muted">' + admTime(f) + '</span></div><div class="quote" translate="no">' + esc(str(f.text, 1000)) + '</div>' +
+      '<div class="psub">' + esc(nick(f.by)) + '・<span translate="no">' + esc(str(f.lang, 4)) + (f.where ? '・' + esc(str(f.where, 40)) : '') + '</span></div><div class="actions"><button class="btn" data-act="admFbDone" data-id="' + esc(f.id) + '">處理完畢</button></div></div>').join('') || none('目前沒有回饋'));
+}
+function admPeople(nick) {
+  const a = S.admin;
+  return admCard('停權中的帳號（' + a.bans.length + '）', a.bans.map(b => '<div class="rowline"><span>' + esc(nick(b.id)) + '<br><span class="small muted" translate="no">' + esc(str(b.reason, 60)) + '</span></span><button class="btn line sm" data-act="admUnban" data-v="' + esc(b.id) + '">解除停權</button></div>').join('') || '<div class="small muted">沒有停權中的帳號</div>', '被停權的人可以登入、瀏覽，但不能發文、申請、聊天或回報。') +
+    '<div class="sec">已下架的讓票（' + a.tkrm.length + '）</div>' + (a.tkrm.map(t => '<div class="card"><div translate="no">' + admTicket(t) + '</div><div class="psub">讓票人：<b>' + esc(nick(t.owner)) + '</b></div><div class="quote" translate="no">' + esc(str(t.removedReason, 200)) + '</div>' +
+      a.tkrep.filter(r => r.ticketId === t.id).map(r => '<div class="psub">檢舉人：' + esc(nick(r.by)) + '・截圖票價 ' + esc(arr(r.found).join('／')) + '・' + esc(r.result || '待審') + '</div>').join('') + '<div class="actions"><button class="btn line" data-act="admTkRestore" data-id="' + esc(t.id) + '">檢舉不成立・恢復上架</button></div></div>').join('') || '<div class="card none">目前沒有</div>');
+}
+function admSys(nick) {
+  const a = S.admin, diff = admDiff(), old = a.tkrep.filter(r => r.closedAt && r.closedAt.toMillis && r.closedAt.toMillis() < Date.now() - 90 * 864e5);
+  return admHealth() +
+    admCard('全場實名制名單', '<div class="rowline"><span>' + (!a.rn ? '讀取中…' : diff.length ? '不一致：' + esc(diff.join('、')) : '和場次資料一致（' + rnWant().length + ' 場）') + '</span>' + (a.rn && !diff.length ? '<span class="pill ok">正常</span>' : '') + '</div>' + (diff.length ? '<button class="btn pink full" data-act="adm1" data-v="rnSync">同步實名制名單</button>' : '') +
+      a.rnTk.map(t => '<div class="rowline"><span><span translate="no">' + admTicket(t) + '</span><br><span class="small muted">讓票人：' + esc(nick(t.owner)) + '</span></span><button class="btn line sm danger" data-act="adm1" data-v="tkDown" data-id="' + esc(t.id) + '">下架</button></div>').join(''), a.rnTk.length ? '上面的讓票屬於全場實名制場次，不能轉讓，請下架。' : '') +
+    admCard('舊資料整理', (a.mig ? '<div class="rowline"><span>會員檔案（共 ' + a.mig.users + ' 筆）</span><span class="pill ' + (a.mig.u ? 'hot' : 'ok') + '">待整理 ' + a.mig.u + ' 筆</span></div><div class="rowline"><span>訂閱（共 ' + a.mig.subs + ' 筆）</span><span class="pill ' + (a.mig.g ? 'hot' : 'ok') + '">待整理 ' + a.mig.g + ' 筆</span></div>' : '') +
+      '<div class="actions"><button class="btn line" data-act="adm1" data-v="mig" data-id="check">檢查筆數</button>' + (a.mig && a.mig.u + a.mig.g ? '<button class="btn pink" data-act="adm1" data-v="mig" data-id="run">開始整理</button>' : '') + '</div>') +
+    admCard('清理', '<div class="actions"><button class="btn line" data-act="adm1" data-v="purge">清理已刪貼文的殘留資料</button>' + (old.length ? '<button class="btn line" data-act="adm1" data-v="tkClean">刪除結案超過 90 天的檢舉（' + old.length + '）</button>' : '') + '</div>');
 }
 function vAdmin() {
-  if (!isAdmin()) return '<h2 class="vt">管理員後台</h2><div class="empty">只有管理員可以使用這一頁。</div>';
-  const a = S.admin; if (!a) { loadAdmin(); return '<h2 class="vt">管理員後台</h2><div class="empty">載入中…</div>'; }
-  if (!a.ready) return '<h2 class="vt">管理員後台</h2><div class="empty">載入中…</div>';
+  const head = '<h2 class="vt">管理員後台</h2>';
+  if (!isAdmin()) return head + '<div class="empty">只有管理員可以使用這一頁。</div>';
+  const a = S.admin; if (!a) loadAdmin(); if (!a || !a.ready) return head + '<div class="empty">載入中…</div>';
+  if (!a.health) loadHealth(); if (!a.counts) loadCounts();
   const nick = id => { const p = S.pub[id]; return p ? str(p.nickname, 20) : p === null ? '已刪除的帳號' : '…'; };
-  const max = Math.max(1, ...a.stats.map(x => x.v));
-  const stats = a.stats.length ? '<div class="stats">' + a.stats.slice(0, 14).reverse().map(x => '<div class="st"><i style="height:' + Math.round(x.v / max * 100) + '%"></i><b>' + x.v + '</b><span>' + x.day.slice(5).replace('-', '/') + '</span></div>').join('') + '</div><div class="small muted">每台裝置每天算一次，不記錄任何個人資料</div>' : '<div class="small muted">還沒有資料</div>';
-  const reps = a.reports.length ? a.reports.map(r => {
-    const t = r.createdAt && r.createdAt.toDate ? msgTime({ createdAt: r.createdAt }) : '';
-    const isMsg = r.reason === '聊天室訊息' || r.reason === '私訊訊息', banned = a.bans.some(b => b.id === r.who);
-    return '<div class="card" style="margin-bottom:8px"><div class="ptop"><span class="pill hot">' + esc(r.reason) + '</span><span class="small muted">' + esc(t) + '</span></div>' +
-      '<div class="psub">被檢舉：<b>' + esc(nick(r.who)) + '</b>' + (banned ? '（已停權）' : '') + '・檢舉人：' + esc(nick(r.by)) + '</div>' +
-      '<div class="quote">' + esc(str(r.text, 300)) + '</div><div class="actions">' +
-      '<button class="btn line" data-act="admDelTarget" data-id="' + esc(r.id) + '">刪除' + (isMsg ? '這則訊息' : '這篇貼文') + '</button>' +
-      (banned ? '' : '<button class="btn line" data-act="admBan" data-v="' + esc(r.who) + '">停權此人</button>') +
-      '<button class="btn" data-act="admDismiss" data-id="' + esc(r.id) + '">處理完畢</button></div></div>';
-  }).join('') : '<div class="empty">目前沒有檢舉 🎉</div>';
-  const bans = a.bans.length ? a.bans.map(b => '<div class="rowline"><span>' + esc(nick(b.id)) + '<br><span class="small muted">' + esc(str(b.reason, 40)) + '</span></span><button class="btn line" data-act="admUnban" data-v="' + esc(b.id) + '">解除停權</button></div>').join('') : '<div class="small muted">沒有停權中的帳號</div>';
-  return '<h2 class="vt">管理員後台</h2>' +
-    '<div class="card"><div class="sec" style="margin-top:0">會員每日造訪（最近 14 天，不含訪客）</div>' + stats + '</div>' +
-    (a.subs ? '<div class="card"><div class="sec" style="margin-top:0">Plus 訂閱（模擬）</div><div class="rowline"><span>有效訂閱</span><b>' + a.subs.n + ' 人</b></div><div class="rowline"><span>月繳／年繳</span><span>' + a.subs.month + '／' + a.subs.year + '</span></div><div class="rowline"><span>開著自動續訂</span><span>' + a.subs.renew + '</span></div><div class="rowline"><span>換算每月收入（模擬）</span><b>NT$' + Math.round(a.subs.month * 49 + a.subs.year * 490 / 12).toLocaleString() + '</b></div></div>' : '') +
-    adminExtra() +
-    '<div class="sec">檢舉（' + a.reports.length + '）</div>' + reps +
-    adminTk(nick) +
-    '<div class="sec">已下架的讓票（' + a.tkrm.length + '）</div>' + (a.tkrm.length ? a.tkrm.map(t => { const c = C(t.concertId); return '<div class="card" style="margin-bottom:8px"><div class="psub" translate="no">' + esc(c ? sessLabel(c, t.day) : t.concertId) + '・' + esc(str(t.area, 20)) + '・NT$' + num(t.face).toLocaleString() + '・' + esc(nick(t.owner)) + '</div><div class="quote">' + esc(str(t.removedReason, 200)) + '</div>' + a.tkrep.filter(r => r.ticketId === t.id).map(r => '<div class="psub">檢舉人：' + esc(nick(r.by)) + '・抓到 ' + esc(arr(r.found).join('／')) + '・' + esc(r.result || '待審') + '</div>').join('') + '<div class="actions"><button class="btn line" data-act="admTkRestore" data-id="' + esc(t.id) + '">檢舉不成立・恢復上架</button></div></div>'; }).join('') : '<div class="empty">目前沒有</div>') +
-    '<div class="sec">意見回饋（' + a.fb.length + '）</div>' + (a.fb.length ? a.fb.map(f => '<div class="card" style="margin-bottom:8px"><div class="ptop"><span class="pill">' + esc(str(f.type, 10)) + '</span><span class="small muted">' + esc(f.createdAt && f.createdAt.toDate ? msgTime({ createdAt: f.createdAt }) : '') + '</span></div>' +
-      '<div class="psub">' + esc(nick(f.by)) + '・<span translate="no">' + esc(str(f.lang, 4)) + '</span>' + (f.where ? '・' + '<span translate="no">' + esc(str(f.where, 40)) + '</span>' : '') + '</div>' +
-      '<div class="quote" translate="no">' + esc(str(f.text, 1000)) + '</div><div class="actions"><button class="btn" data-act="admFbDone" data-id="' + esc(f.id) + '">處理完畢</button></div></div>').join('') : '<div class="empty">目前沒有回饋</div>') +
-    '<div class="card"><div class="sec" style="margin-top:0">停權中的帳號</div>' + bans + '<div class="small muted" style="margin-top:6px">被停權的人可以登入、瀏覽，但不能發文、申請、聊天或回報。</div></div>' +
-    '<button class="btn line full" data-act="admReload">重新整理</button>';
+  const todo = a.reports.length + a.tkrep.filter(r => !r.result).length + a.fb.length, warn = (a.health || []).filter(x => x.err || x.bad).length + (admDiff().length ? 1 : 0) + a.rnTk.length + (a.mig && a.mig.u + a.mig.g ? 1 : 0);
+  const tab = ['todo', 'data', 'people', 'sys'].includes(S.admTab) ? S.admTab : 'todo';
+  const tabs = [['todo', '待處理', todo], ['data', '數據', 0], ['people', '停權與下架', 0], ['sys', '系統', warn]];
+  return '<div class="adm"><div class="ahead">' + head + '<button class="btn line sm" data-act="admReload">重新整理</button></div>' + (a.err ? '<div class="err">' + esc(a.err) + '</div>' : '') +
+    '<div class="seg">' + tabs.map(([k, t, n]) => '<button type="button" class="' + (k === tab ? 'on' : '') + '" aria-pressed="' + (k === tab) + '" data-act="admTab" data-v="' + k + '"><span>' + t + '</span>' + (n ? '<b class="n">' + n + '</b>' : '') + '</button>').join('') + '</div>' +
+    (tab === 'todo' ? admTodo(nick) : tab === 'data' ? admData() : tab === 'people' ? admPeople(nick) : admSys(nick)) + '</div>';
 }
 async function admAct(kind, x) {
   const a = S.admin; if (!a || !isAdmin()) return;
@@ -2422,28 +2429,27 @@ async function loadCounts() {
 function barList(rows, label) {
   if (!rows || !rows.length) return '<div class="small muted">還沒有資料</div>';
   const max = Math.max(...rows.map(r => r[1]));
-  return rows.slice(0, 8).map(r => '<div class="bar"><span>' + esc(label ? label(r[0]) : r[0]) + '</span><i style="width:' + Math.max(4, Math.round(r[1] / max * 100)) + '%"></i><b>' + r[1] + '</b></div>').join('');
+  return rows.slice(0, 5).map(r => '<div class="hbar"><span translate="no">' + esc(label ? label(r[0]) : r[0]) + '</span><div><i style="width:' + Math.max(4, Math.round(r[1] / max * 100)) + '%"></i></div><b>' + r[1] + '</b></div>').join('');
 }
-function adminExtra() {
-  const a = S.admin; if (!a.health) loadHealth(); if (!a.counts) loadCounts();
-  const health = a.health ? a.health.map(h => '<div class="rowline"><span>' + esc(h.label) + '<br><span class="small muted">' + esc(h.f) + '</span></span><span class="' + (h.err || h.bad ? 'pill hot' : 'pill') + '">' + (h.err ? esc(h.err) : h.d.replace(/-/g, '/') + (h.age ? '（' + h.age + ' 天前）' : '（今天）')) + '</span></div>').join('') : '<div class="small muted">檢查中…</div>';
-  const c = a.counts || {}, name = id => { const x = C(id); return x ? (x.noArtist ? str(x.title, 16) : x.artist) : id; };
+const admCard = (title, body, note) => '<div class="card"><h3>' + title + '</h3>' + body + (note ? '<div class="small muted note">' + note + '</div>' : '') + '</div>';
+function admHealth() {
+  const h = S.admin.health; if (!h) return admCard('資料更新狀態', '<div class="small muted">檢查中…</div>');
+  const bad = h.filter(x => x.err || x.bad), row = x => '<div class="rowline"><span>' + esc(x.label) + '<br><span class="small muted" translate="no">' + esc(x.f) + '</span></span><span class="pill ' + (x.err || x.bad ? 'hot' : 'ok') + '">' + (x.err ? esc(x.err) : x.d.replace(/-/g, '/') + (x.age ? '（' + x.age + ' 天前）' : '（今天）')) + '</span></div>';
+  return admCard('資料更新狀態', (bad.length ? bad.map(row).join('') : '<div class="rowline"><span>全部正常</span><span class="pill ok">' + h.length + ' 項</span></div>') +
+    (bad.length < h.length ? '<details><summary class="small">查看正常的項目</summary>' + h.filter(x => !bad.includes(x)).map(row).join('') + '</details>' : ''), bad.length ? '超過預期天數沒更新，請到 GitHub Actions 看「更新場次資料」的執行紀錄。' : '');
+}
+function admData() {
+  const a = S.admin, c = a.counts || {}, name = id => { const x = C(id); return x ? (x.noArtist ? str(x.title, 16) : x.artist) : id; }, sum = k => (c[k] || []).reduce((n, r) => n + r[1], 0);
   const mrr = a.subs ? a.subs.month * PLUS_PRICE.month + Math.round(a.subs.year * PLUS_PRICE.year / 12) : 0;
-  const clicks = (c.out || []).reduce((s, r) => s + r[1], 0), plans = (c.plan || []).reduce((s, r) => s + r[1], 0);
-  return '<div class="card"><div class="sec" style="margin-top:0">資料健康檢查</div>' + health + '<div class="small muted" style="margin-top:6px">紅色代表超過預期天數沒更新，請到 GitHub Actions 看「更新場次資料」的執行紀錄。</div></div>' +
-    '<div class="card"><div class="sec" style="margin-top:0">📊 數據分析</div>' + (c.err ? '<div class="err">' + esc(c.err) + '</div>' : '') +
-    '<div class="grid2"><div class="kpi"><b>' + (a.users ?? '—') + '</b><span>實名會員</span></div><div class="kpi"><b>' + plans + '</b><span>行程規劃次數</span></div><div class="kpi"><b>' + (a.subs ? a.subs.n : '—') + '</b><span>Plus 訂閱' + (a.users && a.subs ? '（轉換率 ' + Math.round(a.subs.n / a.users * 1000) / 10 + '%）' : '') + '</span></div><div class="kpi"><b>' + clicks + '</b><span>訂房連結點擊</span></div></div>' +
-    '<div class="sec">最多人收藏的活動</div>' + barList(c.fav, name) +
-    '<div class="sec">最多人追蹤的藝人</div>' + barList(c.follow) +
-    '<div class="sec">行程規劃：從哪裡出發</div>' + barList(c.plan) +
-    '<div class="sec">選擇的交通方式</div>' + barList(c.mode) +
-    '<div class="sec">會員填的交通能力</div>' + barList(c.mob) +
-    '<div class="small muted" style="margin-top:6px">只記次數，不記是誰；每次收藏、追蹤、排行程時加 1。</div></div>' +
-    '<div class="card"><div class="sec" style="margin-top:0">💰 收益模式</div>' +
-    '<div class="rowline"><span>Plus 訂閱（模擬）每月經常性收入</span><b>NT$' + mrr.toLocaleString() + '</b></div>' +
-    '<div class="rowline"><span>訂房導購（聯盟分潤）</span><span>' + (AFF.booking ? '已設定聯盟編號' : '未設定聯盟編號，目前是一般連結') + '</span></div>' +
-    '<div class="rowline"><span>訂房連結點擊</span><span>' + clicks + ' 次</span></div>' +
-    '<div class="small muted" style="margin-top:6px">三種收入：免費功能吸引使用者、Plus 訂閱、住宿導購分潤。安全相關功能（檢舉、封鎖、防詐、實名）永遠免費。</div></div>';
+  const kpi = (v, t) => '<div class="kpi"><b>' + v + '</b><span>' + t + '</span></div>', max = Math.max(1, ...a.stats.map(x => x.v));
+  const visits = a.stats.length ? '<div class="stats">' + a.stats.slice(0, 14).reverse().map(x => '<div class="st"><i style="height:' + Math.round(x.v / max * 100) + '%"></i><b>' + x.v + '</b><span>' + x.day.slice(5).replace('-', '/') + '</span></div>').join('') + '</div>' : '<div class="small muted">還沒有資料</div>';
+  return (c.err ? '<div class="err">' + esc(c.err) + '</div>' : '') +
+    '<div class="kpis">' + kpi(a.users ?? '—', '實名會員') + kpi(a.subs ? a.subs.n : '—', 'Plus 訂閱（模擬）') + kpi(sum('plan'), '行程規劃次數') + kpi(sum('out'), '訂房連結點擊') + '</div>' +
+    admCard('會員每日造訪', visits, '最近 14 天，不含訪客。每台裝置每天算一次，不記錄是誰。') +
+    '<div class="dgrid">' + admCard('最多人收藏的活動', barList(c.fav, name)) + admCard('最多人追蹤的藝人', barList(c.follow)) +
+    admCard('行程規劃：從哪裡出發', barList(c.plan)) + admCard('選擇的交通方式', barList(c.mode)) + admCard('會員填的交通能力', barList(c.mob)) +
+    admCard('收入（模擬）', '<div class="rowline"><span>Plus 每月收入</span><b>NT$' + mrr.toLocaleString() + '</b></div>' + (a.subs ? '<div class="rowline"><span>月繳／年繳</span><span>' + a.subs.month + '／' + a.subs.year + '</span></div><div class="rowline"><span>開著自動續訂</span><span>' + a.subs.renew + '</span></div>' : '') +
+      (a.users && a.subs ? '<div class="rowline"><span>會員訂閱比例</span><span>' + Math.round(a.subs.n / a.users * 1000) / 10 + '%</span></div>' : '') + '<div class="rowline"><span>訂房分潤</span><span>' + (AFF.booking ? '已設定' : '尚未設定') + '</span></div>') + '</div>';
 }
 
 /* ---------- 團體空間：行前清單、集合投票 ---------- */
@@ -4069,6 +4075,7 @@ document.addEventListener('click', e => {
     case 'admUnban': admAct('unban', v); break;
     case 'admDelTarget': admAct('delTarget', id); break;
     case 'admReload': S.admin = null; render(); break;
+    case 'admTab': S.admTab = v; render(); window.scrollTo(0, 0); break;
     case 'share': shareConcert(id); break;
     case 'ics': downloadIcs(id); break;
     case 'gEdit': if (S.group) { S.group.editing = true; renderGroup(); } break;
