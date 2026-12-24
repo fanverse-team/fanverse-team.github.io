@@ -209,6 +209,17 @@ export function nearestStations(at, stations) {
 /* ---------- 住宿：有演出的場館才找（展覽多半當天來回） ---------- */
 const HTYPE = { hotel: '飯店', hostel: '青年旅館', guest_house: '民宿', motel: '汽車旅館', apartment: '公寓式住宿' };
 
+// 來源有時（多半是早上）只回傳一部分活動：筆數突然少很多時，把還沒結束的舊活動補回來
+// 正常的更新每天至少一次，所以連續 5 天都偏少時，就當作來源真的變少，改用新資料
+const alive = e => (e.d && e.d.length && e.d[e.d.length - 1][0] >= TODAY) || (e.r && e.r[1] >= TODAY);
+export function fillShort(fresh, old, since) {
+  const prev = (old || []).filter(alive), tally = l => l.reduce((m, e) => (m[e.cat] = (m[e.cat] || 0) + 1, m), {}), a = tally(prev), b = tally(fresh);
+  const short = prev.length >= 50 && (fresh.length < prev.length * 0.7 || Object.keys(a).some(c => a[c] >= 20 && (b[c] || 0) < a[c] * 0.5));
+  if (!short) return { events: fresh, since: '', add: 0 };
+  const from = since || TODAY; if (daysBetween(from, TODAY) >= 5) return { events: fresh, since: '', add: 0 };
+  const has = new Set(fresh.map(e => e.id)), add = prev.filter(e => !has.has(e.id));
+  return { events: fresh.concat(add), since: from, add: add.length };
+}
 export async function run() {
   // 1. 抓資料：任何一類失敗都沿用舊資料裡同一類的活動
   const old = await readJson('arts.json', { events: [] });
@@ -227,6 +238,8 @@ export async function run() {
   let events = buildEvents(raw, majors);
   const keep = (old.events || []).filter(e => failed.has(e.cat) && ((e.d && e.d[e.d.length - 1][0] >= TODAY) || (e.r && e.r[1] >= TODAY)));
   events = events.concat(keep);
+  const fixed = fillShort(events, old.events, old.short); events = fixed.events;
+  if (fixed.since) console.log('⚠ 來源筆數突然變少，沿用還沒結束的舊活動 ' + fixed.add + ' 筆（從 ' + fixed.since + ' 起）');
   if (!raw.length && !keep.length) { console.log('沒有抓到任何資料，保留舊檔案'); return; }
 
   // 2. 場館資料：沿用快取，只補新場館
@@ -313,7 +326,7 @@ export async function run() {
   const used = new Set(events.map(e => e.venue));
   const outV = {}; Object.keys(V).sort().forEach(k => { const x = V[k]; outV[k] = Object.fromEntries(Object.entries({ city: x.city, addr: x.addr, at: x.at, st: x.st, seen: x.seen, gf: x.gf }).filter(([, v]) => v !== undefined && v !== '')); });
   await writeFile(new URL('venues.json', ROOT), JSON.stringify({ updated: TODAY, stAt: vj.stAt || '', source: '場館座標與車站：文化部開放資料、OpenStreetMap（© OpenStreetMap contributors，ODbL）', venues: outV }, null, 0).replace(/\},"/g, '},\n"') + '\n');
-  await writeFile(new URL('arts.json', ROOT), '{"updated":"' + TODAY + '","source":"文化部文化資料開放服務網（政府資料開放授權條款－第1版）","events":[\n' + events.map(e => JSON.stringify(e)).join(',\n') + '\n]}\n');
+  await writeFile(new URL('arts.json', ROOT), '{"updated":"' + TODAY + '",' + (fixed.since ? '"short":"' + fixed.since + '",' : '') + '"source":"文化部文化資料開放服務網（政府資料開放授權條款－第1版）","events":[\n' + events.map(e => JSON.stringify(e)).join(',\n') + '\n]}\n');
   const byK = {}; events.forEach(e => byK[e.k] = (byK[e.k] || 0) + 1);
   console.log('完成：活動 ' + events.length + ' 筆（' + Object.entries(byK).map(x => x.join(' ')).join('、') + '），場館 ' + used.size + ' 個');
 }
