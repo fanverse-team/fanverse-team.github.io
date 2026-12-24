@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-G1iTTsI4/iB596lyRT/z7djTIj/EnRXA31sehipz0Ts='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://www.google.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://*.firebaseapp.com https://www.google.com https://recaptcha.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-kNasFg/q7CAhgkrXA3O020cxAToQZvrokf7atJE+/z8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://www.google.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://*.firebaseapp.com https://www.google.com https://recaptcha.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>FANVERSE 追星平台｜全台演唱會情報・同行媒合・周邊交換</title>
 <meta name="description" content="FANVERSE 是台灣的追星平台：整理全台演唱會、表演與展覽場次，找同場的追星夥伴、交換周邊、原價讓票，還能一鍵規劃追星行程與交通。">
@@ -385,7 +385,7 @@ function cleanEvent(e) {
   if (typeof e.platform === 'string' && PLATFORMS[e.platform]) o.platform = e.platform;
   if (Array.isArray(e.prices)) { const p = e.prices.filter(x => Array.isArray(x) && txt(x[0], 30) && txt(x[1], 60)).slice(0, 12).map(x => [txt(x[0], 30), txt(x[1], 60)]); if (p.length) o.prices = p; }
   if (e.auto === true) o.auto = true;
-  if (['none', 'official'].includes(e.rn)) o.rn = e.rn; // 全場實名制：none 不開放讓票、official 只限官方轉讓（查到主辦或售票平台公告才標）
+  if (['none', 'official'].includes(e.rn)) { o.rn = e.rn; o.rnSrc = typeof e.rnSrc === 'string' ? e.rnSrc.slice(0, 300) : ''; } // 全場實名制：none 不開放讓票、official 只限官方轉讓（查到主辦或售票平台公告才標）
   if (typeof e.ticketUrl === 'string' && TICKET_OK.test(e.ticketUrl) && e.ticketUrl.length < 300 && safeUrl(e.ticketUrl)) o.ticketUrl = safeUrl(e.ticketUrl);
   if (e.autoPrice === true && o.price) o.autoPrice = true;
   if (Array.isArray(e.priceSrc) && typeof e.priceSrc[1] === 'string' && e.priceSrc[1].length < 300 && safeUrl(e.priceSrc[1])) o.priceSrc = [txt(e.priceSrc[0], 80) || '新聞報導', safeUrl(e.priceSrc[1])];
@@ -487,6 +487,7 @@ function exactAge(bd) {
   if (now.getUTCMonth() < b.getUTCMonth() || (now.getUTCMonth() === b.getUTCMonth() && now.getUTCDate() < b.getUTCDate())) a--;
   return a;
 }
+const AGE_HIDE = '不公開', AGE_BANDS = ['18–24', '25–34', '35–44', '45+'];
 function ageBandOf(bd) { const a = exactAge(bd); return a < 25 ? '18–24' : a < 35 ? '25–34' : a < 45 ? '35–44' : '45+'; }
 const NAME_RE = /^[\p{L}\p{M}][\p{L}\p{M} ·‧.\-]{1,29}$/u;
 function cleanText(s, max) { return String(s || '').replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, '').trim().slice(0, max); }
@@ -512,6 +513,7 @@ function errMsg(e) {
     'failed-precondition': '資料剛剛更新過，請重新整理頁面',
     'auth/admin-restricted-operation': '目前暫停開放註冊，可以先用訪客模式試玩網站功能', 'auth/operation-not-allowed': '目前暫停開放註冊，可以先用訪客模式試玩網站功能'
   };
+  if (e && e.message === 'purge-seats') return '其他資料已清除，申請名單先保留。到主控台清好佔位後，請再執行一次';
   if (/^app-?check\//i.test(c)) return '安全驗證沒有通過，請重新整理頁面或換個瀏覽器再試';
   return M[c] || '發生錯誤，請稍後再試';
 }
@@ -584,7 +586,7 @@ function render() {
   $('#noteBar').innerHTML = S.note ? '<div class="note-bar">' + esc(S.note) + '</div>' : '';
   $('#acct').textContent = S.mode === 'ready' && S.profile ? (isPlus() ? '✦ ' : '👤 ') + S.profile.nickname : S.mode === 'out' ? '未登入' : '';
   const v = $('#view'); v.dataset.view = S.view;
-  if (S.view === 'me' && ['out', 'verify', 'profile'].includes(S.mode)) {
+  if (S.view === 'me' && ['out', 'verify', 'profile', 'retired'].includes(S.mode)) {
     // 表單畫面只在狀態改變時重畫，避免打字到一半被清掉
     const key = S.mode + '|' + S.authTab;
     if (S.meKey !== key) { S.meKey = key; v.innerHTML = vMe(); }
@@ -807,7 +809,7 @@ function vHome() {
 }
 
 function gate(what) {
-  if (S.mode === 'off') return '<div class="card gate"><div class="gate-ic">⚠️</div><div class="ptitle">帳號系統暫時無法使用</div><p class="psub">' + esc(S.note) + '</p></div>';
+  if (S.mode === 'off') return '<div class="card gate"><div class="gate-ic">⚠️</div><div class="ptitle">帳號系統暫時無法使用</div><p class="psub">' + esc(S.note) + '</p>' + (S.retry ? '<div class="actions"><button class="btn pink" data-act="retryAcct">重試</button><button class="btn line" data-act="signOut">登出</button></div>' : '') + '</div>';
   if (S.mode === 'loading') return '<div class="empty">載入中…</div>';
   const msg = S.mode === 'out' ? '登入實名帳號後才能使用' + what : S.mode === 'verify' ? '請先完成信箱驗證' : '請先填寫實名資料';
   return '<div class="card gate"><div class="gate-ic">🔒</div><div class="ptitle">' + msg + '</div><p class="psub">' + what + '牽涉到和陌生人線下見面，為了大家的安全，只開放給完成實名註冊的會員。</p>' +
@@ -847,7 +849,7 @@ function guestBanner(what) {
 function personBlock(ownerId) {
   const p = S.pub[ownerId] || DEMO_PUB[ownerId];
   const n = p ? str(p.nickname, 20) : (p === null ? '已刪除的帳號' : '…');
-  const meta = p ? (str(p.gender, 2) + '・' + (p.minor ? '年齡不公開' : str(p.ageBand, 8) + ' 歲')) : '';
+  const meta = p ? (str(p.gender, 2) + '・' + (AGE_BANDS.includes(p.ageBand) ? p.ageBand + ' 歲' : '年齡不公開')) : '';
   const px = p && !DEMO_PUB[ownerId] ? plusOf(ownerId) : null;
   return '<div class="host"><div class="avatar"' + (px ? ' style="background:' + cheer(px.color)[1] + '"' : '') + '>' + esc(n.slice(0, 1)) + '</div><div><span' + (px ? nameStyle(ownerId) : '') + '>' + esc(n) + '</span>' + (ownerId === uid() ? '（我）' : '') + (px ? plusBadge(ownerId) : '') +
     (p && !DEMO_PUB[ownerId] ? ' <span class="ver">✓ 實名註冊</span>' : '') + '<div class="small muted">' + esc(meta) + (p && !DEMO_PUB[ownerId] ? (loadRep(ownerId), ' ' + repLine(ownerId)) : '') + '</div></div></div>';
@@ -989,7 +991,7 @@ function repPost(type, id) {
     } catch (e) { toast(e && e.code === 'permission-denied' ? '你已經檢舉過這篇' : errMsg(e)); }
   });
 }
-// 使用統計：每台裝置每天只算一次，不記錄任何個人資料
+// 使用統計：登入的會員每台裝置每天只算一次，不記錄是誰；訪客不計數，也就不會用掉驗證次數
 function countVisit() {
   const d = todayTW(); if (loadLS('fv_stat', '') === d) return;
   saveLS('fv_stat', d);
@@ -1083,7 +1085,14 @@ async function sendFb() {
 
 /* ---------- 管理員後台（只有 ADMINS 名單裡的帳號看得到，資料庫規則也會再檢查一次） ---------- */
 async function loadAdmin() {
-  const a = S.admin = { ready: false, reports: [], bans: [], stats: [], subs: null, fb: [], tkrm: [] };
+  const a = S.admin = { ready: false, reports: [], bans: [], stats: [], subs: null, fb: [], tkrm: [], tkrep: [], rn: null, rnTk: [] };
+  F.getDocs(F.query(F.collection(db, 'tkReports'), F.orderBy('createdAt', 'desc'), F.limit(60))).then(q => { a.tkrep = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); loadPubs(a.tkrep.map(x => x.by).concat(a.tkrep.map(x => x.owner))); if (S.view === 'admin') render(); }).catch(() => { });
+  F.getDocs(F.collection(db, 'rnShows')).then(async q => {
+    a.rn = {}; q.docs.forEach(d => { a.rn[d.id] = d.data().mode; });
+    const ids = rnWant().map(c => c.id).slice(0, 30);
+    if (ids.length) a.rnTk = (await F.getDocs(F.query(F.collection(db, 'tickets'), F.where('concertId', 'in', ids)))).docs.map(d => Object.assign({}, d.data(), { id: d.id })).filter(t => t.status === 'open' && tkBlocked(t));
+    if (S.view === 'admin') render();
+  }).catch(() => { });
   F.getDocs(F.query(F.collection(db, 'tickets'), F.where('status', '==', 'removed'), F.limit(60))).then(q => { a.tkrm = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); loadPubs(a.tkrm.map(x => x.owner)); if (S.view === 'admin') render(); }).catch(() => { });
   F.getDocs(F.query(F.collection(db, 'feedback'), F.orderBy('createdAt', 'desc'), F.limit(60))).then(q => { a.fb = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); loadPubs(a.fb.map(x => x.by)); if (S.view === 'admin') render(); }).catch(() => { });
   F.getDocs(F.collection(db, 'subs')).then(q => { const now = Date.now(), xs = q.docs.map(d => cleanSub(d.data())).filter(x => x && x.until > now); a.subs = { n: xs.length, month: xs.filter(x => x.plan === 'month').length, year: xs.filter(x => x.plan === 'year').length, renew: xs.filter(x => x.autoRenew).length }; if (S.view === 'admin') render(); }).catch(() => { });
@@ -1099,6 +1108,29 @@ async function loadAdmin() {
     loadPubs(a.reports.map(x => x.who).concat(a.reports.map(x => x.by), a.bans.map(x => x.id)));
   } catch (e) { a.err = errMsg(e); }
   a.ready = true; if (S.view === 'admin') render();
+}
+// 目前應該在實名制名單上的場次（來自 concerts.json）
+const rnWant = () => CONCERTS.filter(c => RN_MSG[c.rn] && c.rnSrc && c.rnSrc.length >= 8 && c.d.some(x => x[0] >= todayTW()));
+// 整理舊資料：移除公開檔案的未成年標記、空白年齡區間與訂閱上的代理人欄位；先檢查筆數，再按一次才會改
+async function migrateOld(run) {
+  const a = S.admin, us = await F.getDocs(F.collection(db, 'users')), sb = await F.getDocs(F.collection(db, 'subs'));
+  const u = us.docs.filter(d => 'minor' in d.data() || d.data().ageBand === ''), g = sb.docs.filter(d => 'guardian' in d.data());
+  if (run) {
+    for (const d of u) await F.updateDoc(d.ref, { minor: F.deleteField(), ageBand: d.data().ageBand === '' ? AGE_HIDE : d.data().ageBand });
+    for (const d of g) { const b = F.writeBatch(db); if (d.data().guardian === true) b.set(F.doc(db, 'subGuard', d.id), { ok: true, at: F.serverTimestamp() }); b.update(d.ref, { guardian: F.deleteField() }); await b.commit(); }
+    toast('已整理');
+  }
+  a.mig = { users: us.docs.length, u: run ? 0 : u.length, subs: sb.docs.length, g: run ? 0 : g.length };
+}
+function adminTk(nick) {
+  const a = S.admin, open = a.tkrep.filter(r => !r.result), old = a.tkrep.filter(r => r.closedAt && r.closedAt.toMillis && r.closedAt.toMillis() < Date.now() - 90 * 864e5);
+  const want = rnWant(), diff = a.rn ? want.filter(c => a.rn[c.id] !== c.rn).map(c => c.artist).concat(Object.keys(a.rn).filter(id => !want.some(c => c.id === id))) : [];
+  return '<div class="sec">待審的黃牛檢舉（' + open.length + '）</div>' + (open.length ? open.map(r => '<div class="card" style="margin-bottom:8px"><div class="psub">讓票人：<b>' + esc(nick(r.owner)) + '</b>・檢舉人：' + esc(nick(r.by)) + '・刊登 NT$' + num(r.face).toLocaleString() + '</div><div class="psub">系統抓到的官方票價：' + esc(arr(r.found).map(n => 'NT$' + num(n).toLocaleString()).join('／')) + '</div><div class="quote">' + esc(str(r.reason, 200)) + '</div><div class="small muted">檢舉人自行上傳截圖辨識，請先對照官方售票頁再決定。</div><div class="actions"><button class="btn line danger" data-act="adm1" data-v="tkYes" data-id="' + esc(r.id) + '">成立・下架</button><button class="btn line" data-act="adm1" data-v="tkNo" data-id="' + esc(r.id) + '">不成立</button></div></div>').join('') : '<div class="empty">目前沒有</div>') +
+    (old.length ? '<button class="btn line full" data-act="adm1" data-v="tkClean">刪除結案超過 90 天的檢舉（' + old.length + '）</button>' : '') +
+    '<div class="card"><div class="sec" style="margin-top:0">全場實名制名單</div><div class="rowline"><span>' + (!a.rn ? '讀取中…' : diff.length ? '不一致：' + esc(diff.join('、')) : '和場次資料一致（' + want.length + ' 場）') + '</span>' + (diff.length ? '<button class="btn pink" data-act="adm1" data-v="rnSync">同步實名制名單</button>' : '') + '</div>' +
+    a.rnTk.map(t => '<div class="rowline"><span>' + esc(t.concertId) + '・' + esc(str(t.area, 20)) + '・' + esc(nick(t.owner)) + '</span><button class="btn line" data-act="adm1" data-v="tkDown" data-id="' + esc(t.id) + '">下架</button></div>').join('') + '</div>' +
+    '<div class="card"><div class="sec" style="margin-top:0">舊資料整理</div>' + (a.mig ? '<div class="small">會員檔案 ' + a.mig.users + ' 筆，待整理 ' + a.mig.u + ' 筆；訂閱 ' + a.mig.subs + ' 筆，待整理 ' + a.mig.g + ' 筆</div>' : '') +
+    '<div class="actions"><button class="btn line" data-act="adm1" data-v="mig" data-id="check">檢查筆數</button>' + (a.mig && a.mig.u + a.mig.g ? '<button class="btn pink" data-act="adm1" data-v="mig" data-id="run">開始整理</button>' : '') + '<button class="btn line" data-act="adm1" data-v="purge">清理已刪貼文的殘留資料</button></div></div>';
 }
 function vAdmin() {
   if (!isAdmin()) return '<h2 class="vt">管理員後台</h2><div class="empty">只有管理員可以使用這一頁。</div>';
@@ -1119,11 +1151,12 @@ function vAdmin() {
   }).join('') : '<div class="empty">目前沒有檢舉 🎉</div>';
   const bans = a.bans.length ? a.bans.map(b => '<div class="rowline"><span>' + esc(nick(b.id)) + '<br><span class="small muted">' + esc(str(b.reason, 40)) + '</span></span><button class="btn line" data-act="admUnban" data-v="' + esc(b.id) + '">解除停權</button></div>').join('') : '<div class="small muted">沒有停權中的帳號</div>';
   return '<h2 class="vt">管理員後台</h2>' +
-    '<div class="card"><div class="sec" style="margin-top:0">每日造訪（最近 14 天）</div>' + stats + '</div>' +
+    '<div class="card"><div class="sec" style="margin-top:0">會員每日造訪（最近 14 天，不含訪客）</div>' + stats + '</div>' +
     (a.subs ? '<div class="card"><div class="sec" style="margin-top:0">Plus 訂閱（模擬）</div><div class="rowline"><span>有效訂閱</span><b>' + a.subs.n + ' 人</b></div><div class="rowline"><span>月繳／年繳</span><span>' + a.subs.month + '／' + a.subs.year + '</span></div><div class="rowline"><span>開著自動續訂</span><span>' + a.subs.renew + '</span></div><div class="rowline"><span>換算每月收入（模擬）</span><b>NT$' + Math.round(a.subs.month * 49 + a.subs.year * 490 / 12).toLocaleString() + '</b></div></div>' : '') +
     adminExtra() +
     '<div class="sec">檢舉（' + a.reports.length + '）</div>' + reps +
-    '<div class="sec">黃牛檢舉下架的讓票（' + a.tkrm.length + '）</div>' + (a.tkrm.length ? a.tkrm.map(t => { const c = C(t.concertId); return '<div class="card" style="margin-bottom:8px"><div class="psub" translate="no">' + esc(c ? sessLabel(c, t.day) : t.concertId) + '・' + esc(str(t.area, 20)) + '・NT$' + num(t.face).toLocaleString() + '・' + esc(nick(t.owner)) + '</div><div class="quote">' + esc(str(t.removedReason, 200)) + '</div><div class="actions"><button class="btn line" data-act="admTkRestore" data-id="' + esc(t.id) + '">檢舉不成立・恢復上架</button></div></div>'; }).join('') : '<div class="empty">目前沒有</div>') +
+    adminTk(nick) +
+    '<div class="sec">已下架的讓票（' + a.tkrm.length + '）</div>' + (a.tkrm.length ? a.tkrm.map(t => { const c = C(t.concertId); return '<div class="card" style="margin-bottom:8px"><div class="psub" translate="no">' + esc(c ? sessLabel(c, t.day) : t.concertId) + '・' + esc(str(t.area, 20)) + '・NT$' + num(t.face).toLocaleString() + '・' + esc(nick(t.owner)) + '</div><div class="quote">' + esc(str(t.removedReason, 200)) + '</div>' + a.tkrep.filter(r => r.ticketId === t.id).map(r => '<div class="psub">檢舉人：' + esc(nick(r.by)) + '・抓到 ' + esc(arr(r.found).join('／')) + '・' + esc(r.result || '待審') + '</div>').join('') + '<div class="actions"><button class="btn line" data-act="admTkRestore" data-id="' + esc(t.id) + '">檢舉不成立・恢復上架</button></div></div>'; }).join('') : '<div class="empty">目前沒有</div>') +
     '<div class="sec">意見回饋（' + a.fb.length + '）</div>' + (a.fb.length ? a.fb.map(f => '<div class="card" style="margin-bottom:8px"><div class="ptop"><span class="pill">' + esc(str(f.type, 10)) + '</span><span class="small muted">' + esc(f.createdAt && f.createdAt.toDate ? msgTime({ createdAt: f.createdAt }) : '') + '</span></div>' +
       '<div class="psub">' + esc(nick(f.by)) + '・<span translate="no">' + esc(str(f.lang, 4)) + '</span>' + (f.where ? '・' + '<span translate="no">' + esc(str(f.where, 40)) + '</span>' : '') + '</div>' +
       '<div class="quote" translate="no">' + esc(str(f.text, 1000)) + '</div><div class="actions"><button class="btn" data-act="admFbDone" data-id="' + esc(f.id) + '">處理完畢</button></div></div>').join('') : '<div class="empty">目前沒有回饋</div>') +
@@ -1134,7 +1167,30 @@ async function admAct(kind, x) {
   const a = S.admin; if (!a || !isAdmin()) return;
   try {
     if (kind === 'dismiss') await F.deleteDoc(F.doc(db, 'reports', x));
-    else if (kind === 'tkRestore') { await F.updateDoc(F.doc(db, 'tickets', x), { status: 'open', removedReason: '' }); a.tkrm = a.tkrm.filter(t => t.id !== x); toast('已恢復上架'); return render(); }
+    else if (kind === 'tkRestore') {
+      const b = F.writeBatch(db); b.update(F.doc(db, 'tickets', x), { status: 'open', removedReason: '' });
+      a.tkrep.filter(r => r.ticketId === x && r.result !== '不成立').forEach(r => b.update(F.doc(db, 'tkReports', r.id), { result: '不成立', closedAt: F.serverTimestamp() }));
+      await b.commit(); toast('已恢復上架'); return loadAdmin();
+    }
+    else if (kind === 'tkYes' || kind === 'tkNo') {
+      const r = a.tkrep.find(y => y.id === x); if (!r) return; const b = F.writeBatch(db);
+      if (kind === 'tkYes') {
+        const why = (prompt('下架原因（讓票人會看到）', '刊登票價與官方公告不符') || '').trim().slice(0, 200); if (!why) return;
+        const t = await F.getDoc(F.doc(db, 'tickets', r.ticketId));
+        if (t.exists() && t.data().status === 'open') b.update(t.ref, { status: 'removed', removedReason: why, removedAt: F.serverTimestamp() });
+      }
+      b.update(F.doc(db, 'tkReports', x), { result: kind === 'tkYes' ? '成立' : '不成立', closedAt: F.serverTimestamp() }); await b.commit();
+    }
+    else if (kind === 'tkDown') await F.updateDoc(F.doc(db, 'tickets', x), { status: 'removed', removedReason: '本場為全場實名制', removedAt: F.serverTimestamp() });
+    else if (kind === 'tkClean') { const old = a.tkrep.filter(r => r.closedAt && r.closedAt.toMillis && r.closedAt.toMillis() < Date.now() - 90 * 864e5); await delRefs(old.map(r => F.doc(db, 'tkReports', r.id))); }
+    else if (kind === 'rnSync') {
+      const b = F.writeBatch(db), want = rnWant(); if (!want.length) return toast('場次資料還沒載入，請重新整理後再同步');
+      want.filter(c => a.rn[c.id] !== c.rn).forEach(c => b.set(F.doc(db, 'rnShows', c.id), { mode: c.rn, src: c.rnSrc, at: F.serverTimestamp() }));
+      Object.keys(a.rn).filter(id => !want.some(c => c.id === id)).forEach(id => b.delete(F.doc(db, 'rnShows', id)));
+      await b.commit();
+    }
+    else if (kind === 'mig') { await migrateOld(x === 'run'); return render(); }
+    else if (kind === 'purge') { const k = (prompt('輸入要清理的貼文，格式：ride:編號 或 trade:編號') || '').trim().match(/^(ride|trade):([A-Za-z0-9]{20})$/); if (!k) return toast('格式不正確'); toast('已清理 ' + await adminPurge(k[1], k[2]) + ' 筆'); return; }
     else if (kind === 'fbDone') { await F.deleteDoc(F.doc(db, 'feedback', x)); a.fb = a.fb.filter(f => f.id !== x); return render(); }
     else if (kind === 'ban') { const why = (prompt('停權原因（會留在後台紀錄）', '違反社群規範') || '').trim().slice(0, 60); if (!why) return; await F.setDoc(F.doc(db, 'bans', x), { reason: why, at: F.serverTimestamp() }); }
     else if (kind === 'unban') await F.deleteDoc(F.doc(db, 'bans', x));
@@ -1142,14 +1198,49 @@ async function admAct(kind, x) {
       const r = a.reports.find(y => y.id === x); if (!r) return;
       if (r.reason === '聊天室訊息') await F.deleteDoc(F.doc(db, 'rides', r.rideId, 'chat', r.msgId));
       else if (r.reason === '私訊訊息') await F.deleteDoc(F.doc(db, 'dms', String(r.rideId).slice(3), 'm', r.msgId));
-      else { const [type, id] = String(r.rideId).split(':'); if (!POST_COL[type] || !id) return toast('找不到這篇貼文'); await F.deleteDoc(F.doc(db, POST_COL[type], id)); S.rideCount = {}; }
+      else { const [type, id] = String(r.rideId).split(':'); if (!POST_COL[type] || !id) return toast('找不到這篇貼文'); await adminPurge(type, id); }
     }
     toast('已完成'); loadAdmin();
   } catch (e) { toast(errMsg(e)); }
 }
 async function adminDelPost(type, id) {
   if (!isAdmin() || !confirm('以管理員身分刪除這篇貼文？')) return;
-  try { await F.deleteDoc(F.doc(db, POST_COL[type] || 'trades', id)); S.rideCount = {}; toast('已刪除'); } catch (e) { toast(errMsg(e)); }
+  try { await adminPurge(type, id); toast('已刪除'); } catch (e) { toast(errMsg(e)); }
+}
+// 後台刪文：先刪主文件並寫下刪除紀錄（內容立刻看不到、編號不能重用），再清掉佔位、聊天等子資料，申請名單留到最後
+// 佔位編號要靠主文件計算，所以刪除前先記在這台裝置；中斷後再執行一次，就能接著清完
+async function adminPurge(type, id) {
+  if (!isAdmin()) return 0;
+  const post = F.doc(db, POST_COL[type], id);
+  if (type === 'ticket') { await F.deleteDoc(post); return 1; }
+  const snap = await F.getDoc(post), tomb = F.doc(db, 'tomb', type + '_' + id), memo = 'fv_purge_' + id;
+  let plan = loadLS(memo, null);
+  if (snap.exists()) {
+    const r = snap.data(); plan = { owner: r.owner, key: type === 'ride' ? seatKey(r) : '' }; saveLS(memo, plan);
+    const b = F.writeBatch(db); buryPost(b, type, id); await b.commit();
+  } else if (!(await F.getDoc(tomb)).exists()) await F.setDoc(tomb, { at: F.serverTimestamp() });
+  const sub = async k => (await F.getDocs(F.collection(db, POST_COL[type], id, k))).docs;
+  const list = await sub(type === 'ride' ? 'requests' : 'interests');
+  let n = 0;
+  if (plan && plan.key) {
+    // 一筆一筆刪：佔位如果已經屬於另一團，規則會拒絕，這時要保留
+    for (const w of [plan.owner].concat(list.filter(d => d.data().status === 'accepted').map(d => d.id)))
+      await F.deleteDoc(F.doc(db, 'seats', w, 'k', plan.key)).then(() => { n++; }, e => { if (!e || e.code !== 'permission-denied') throw e; });
+  }
+  let refs = [];
+  if (type === 'ride') {
+    for (const k of ['chat', 'chatLast', 'todo', 'votes']) refs = refs.concat((await sub(k)).map(d => d.ref));
+    refs = refs.concat(['plan', 'last', 'poll'].map(k => F.doc(db, 'rides', id, 'meta', k)));
+  }
+  await delRefs(refs); S.rideCount = {};
+  if (type === 'ride' && !plan) {
+    // 主文件早就不在、這台裝置也沒有紀錄：算不出佔位編號，先請管理員到主控台確認，再刪申請名單
+    const who = list.filter(d => d.data().status === 'accepted').map(d => d.id);
+    if (!confirm('找不到這一團的佔位資料（可能是在別的裝置刪除，或很久以前就刪了）。\n\n請先到 Firebase 主控台，查看 seats 底下 rideId 是 ' + id + ' 的紀錄並刪除。發起人和這些成員都要查：\n' + (who.join('\n') || '（名單上沒有已接受的成員）') + '\n\n已經清好，或這一團是旅伴（沒有佔位），請按「確定」刪除申請名單；還沒清好請按「取消」，名單會保留。')) throw new Error('purge-seats');
+  }
+  await delRefs(list.map(d => d.ref));
+  try { localStorage.removeItem(memo); } catch (e) { }
+  return n + refs.length + list.length;
 }
 
 /* ---------- 分享、加入行事曆 ---------- */
@@ -1264,18 +1355,29 @@ async function submitPlus(form) {
   if (minor && !($('#plGuard') && $('#plGuard').checked)) return sheetErr('未成年訂閱需要法定代理人同意');
   busyBtn(form, true, '處理中…');
   try {
-    await F.setDoc(F.doc(db, 'subs', uid()), { plan, autoRenew: $('#plAuto').checked, color: (S.plus && S.plus.color) || CHEER[0][0], guardian: !!minor, mock: true, since: F.serverTimestamp(), until: F.Timestamp.fromMillis(Date.now() + PLUS_DAYS[plan] * 864e5) });
+    const b = F.writeBatch(db);
+    if (minor) b.set(F.doc(db, 'subGuard', uid()), { ok: true, at: F.serverTimestamp() }); // 只有本人讀得到
+    b.set(F.doc(db, 'subs', uid()), { plan, autoRenew: $('#plAuto').checked, color: (S.plus && S.plus.color) || CHEER[0][0], mock: true, since: F.serverTimestamp(), until: F.Timestamp.fromMillis(Date.now() + PLUS_DAYS[plan] * 864e5) });
+    await b.commit();
     closeSheet(); toast('訂閱成功（模擬），歡迎成為 Plus 會員！'); go('plus');
   } catch (e) { sheetErr(errMsg(e)); busyBtn(form, false, '確認模擬付款 NT$' + PLUS_PRICE[plan]); }
 }
 async function plusUpdate(patch) {
   try { await F.setDoc(F.doc(db, 'subs', uid()), patch, { merge: true }); } catch (e) { toast(errMsg(e)); }
 }
+// 舊訂閱把代理人同意放在公開讀得到的地方：搬到只有本人讀得到的文件
+async function moveGuard(x) {
+  if (S.guardMoved) return; S.guardMoved = true;
+  const b = F.writeBatch(db);
+  if (x.guardian === true) b.set(F.doc(db, 'subGuard', uid()), { ok: true, at: F.serverTimestamp() });
+  b.update(F.doc(db, 'subs', uid()), { guardian: F.deleteField() });
+  try { await b.commit(); } catch (e) { }
+}
 // 模擬自動續訂：到期時如果開著自動續訂，就再延一期（真正上線時由金流的扣款通知處理）
 async function plusAutoRenew() {
   const p = S.plus; if (!p || p.until > Date.now() || !p.autoRenew || S.renewing) return;
   S.renewing = true;
-  try { await F.setDoc(F.doc(db, 'subs', uid()), { plan: p.plan, autoRenew: true, color: p.color, guardian: !!(S.profile && S.profile.minor), mock: true, since: F.serverTimestamp(), until: F.Timestamp.fromMillis(Date.now() + PLUS_DAYS[p.plan] * 864e5) }); toast('Plus 已自動續訂（模擬）'); } catch (e) { }
+  try { await F.setDoc(F.doc(db, 'subs', uid()), { plan: p.plan, autoRenew: true, color: p.color, mock: true, since: F.serverTimestamp(), until: F.Timestamp.fromMillis(Date.now() + PLUS_DAYS[p.plan] * 864e5) }); toast('Plus 已自動續訂（模擬）'); } catch (e) { }
   S.renewing = false;
 }
 // 推廣訊息：免費版每 12 張卡片插一張；Plus 會員不顯示
@@ -1445,7 +1547,7 @@ function rideCard(r) {
   const c = C(r.concertId) || { artist: '', venue: '', date: '2026-12-31' };
   const cap = Math.max(2, num(r.capacity, 2)), n = Math.min(cap, 1 + Math.max(0, num(r.memberCount))), full = n >= cap;
   const mine = r.owner === uid(), key = 'ride_' + r.id, st = S.myStatus[key];
-  const minorBlocked = (r.kind === '住宿' || r.kind === '包車') && S.profile && S.profile.minor;
+  const minorBlocked = S.profile && S.profile.minor;
   let actions;
   if (r.demo) actions = '<button class="btn" disabled>登入實名會員後才能申請</button>';
   else if (mine) actions = '<button class="btn" data-act="manage" data-type="ride" data-id="' + esc(r.id) + '">管理申請</button><button class="btn line" data-act="delPost" data-type="ride" data-id="' + esc(r.id) + '">刪除</button>';
@@ -1794,7 +1896,7 @@ function vTickets(guest) {
 function ticketCard(t) {
   const c = C(t.concertId), mine = t.owner === uid(), face = num(t.face), price = num(t.price);
   const tag = '原價';
-  if (t.status === 'removed') return '<div class="card"><div class="err">⛔ 這篇讓票因違反規範（疑似加價轉售）已遭下架</div><div class="swap"><b translate="no">' + esc(c ? sessLabel(c, t.day) : '') + '</b></div><div class="actions"><button class="btn line" data-act="tkDone" data-id="' + esc(t.id) + '">刪除</button></div></div>';
+  if (t.status === 'removed') return '<div class="card"><div class="err">⛔ 這篇讓票已由管理員下架</div>' + (t.removedReason ? '<div class="psub">原因：' + esc(str(t.removedReason, 200)) + '</div>' : '') + '<div class="swap"><b translate="no">' + esc(c ? sessLabel(c, t.day) : '') + '</b></div><div class="actions"><button class="btn line" data-act="tkDone" data-id="' + esc(t.id) + '">刪除</button></div></div>';
   const actions = mine
     ? '<button class="btn line" data-act="tkDone" data-id="' + esc(t.id) + '">已讓出・下架</button>'
     : tkBlocked(t) ? rnBox(t.concertId)
@@ -1949,7 +2051,7 @@ function tkAsk(id) {
 }
 function tkRepForm(id) {
   const t = ticketById(id), c = t && C(t.concertId); if (!t || !c) return closeSheet();
-  openSheet('檢舉黃牛', '<form id="tkRepF" novalidate data-id="' + esc(id) + '"><p style="margin:0 0 10px;line-height:1.7">請上傳主辦單位或售票平台<b>官方公布的票價截圖</b>（需包含場次名稱和各區票價）。網站會在你的裝置上辨識截圖，確認刊登的票面金額不符合官方價格時，這篇讓票會直接下架。</p>' +
+  openSheet('檢舉黃牛', '<form id="tkRepF" novalidate data-id="' + esc(id) + '"><p style="margin:0 0 10px;line-height:1.7">請上傳主辦單位或售票平台<b>官方公布的票價截圖</b>（需包含場次名稱和各區票價）。網站會在你的裝置上辨識截圖，確認刊登的票面金額不符合官方價格後送交管理員審核；審核前讓票不會下架。</p>' +
     '<div class="psub" style="margin-bottom:8px">被檢舉的讓票：<span translate="no">' + esc(sessLabel(c, t.day)) + '・' + esc(str(t.area, 20)) + '</span>・NT$' + num(t.face).toLocaleString() + '／張</div>' +
     '<label class="f" for="kRepImg">官方票價截圖</label><input class="in" type="file" id="kRepImg" accept="image/*">' +
     '<div id="sheetErr"></div><button class="btn pink full" style="margin-top:14px" type="submit">送出檢舉</button></form>');
@@ -1964,11 +2066,8 @@ async function submitTkRep(f) {
   catch (e) { S.tkBusy = false; return sheetErr(e && e.message === 'ocr-load' ? '辨識模組載入失敗，請檢查網路後再試' : '無法辨識這張截圖，請換一張清楚的截圖'); }
   if (!r.ok) { S.tkBusy = false; return sheetErr(r.msg); }
   try {
-    const b = F.writeBatch(db);
-    b.set(F.doc(db, 'tkReports', id + '_' + uid()), { by: uid(), ticketId: id, owner: t.owner, face: t.face, found: r.found.slice(0, 20), reason: str(r.msg, 200), createdAt: F.serverTimestamp() });
-    b.update(F.doc(db, 'tickets', id), { status: 'removed', removedReason: str(r.msg, 200), removedAt: F.serverTimestamp() });
-    await b.commit();
-    closeSheet(); toast('檢舉成立，這篇讓票已下架');
+    await F.setDoc(F.doc(db, 'tkReports', id + '_' + uid()), { by: uid(), ticketId: id, owner: t.owner, face: t.face, found: r.found.slice(0, 10), reason: str(r.msg, 200), createdAt: F.serverTimestamp() });
+    closeSheet(); toast('已送出檢舉，管理員審核後會處理');
   } catch (e) { sheetErr(e && e.code === 'permission-denied' ? '你已經檢舉過這篇，或這篇已經下架' : errMsg(e)); }
   S.tkBusy = false;
 }
@@ -1976,8 +2075,8 @@ async function submitTkRep(f) {
 function tkRemovedNotice() {
   const seen = loadLS('fv_tkrm', []), mine = (S.tickets || []).filter(t => t.owner === uid() && t.status === 'removed' && !seen.includes(t.id));
   if (!mine.length) return;
-  toast('⛔ 你的讓票貼文因違反規範（疑似加價轉售）已遭下架');
-  sysNotify('⛔ 讓票貼文已下架', '你的讓票貼文因違反規範（疑似加價轉售）已遭下架', 'tkrm-' + mine[0].id);
+  toast('⛔ 你的讓票貼文已由管理員下架，原因請看讓票頁');
+  sysNotify('⛔ 讓票貼文已下架', '你的讓票貼文已由管理員下架，原因請看讓票頁', 'tkrm-' + mine[0].id);
   saveLS('fv_tkrm', seen.concat(mine.map(t => t.id)).slice(-50));
 }
 
@@ -2271,7 +2370,7 @@ async function guideImage(i) {
 
 /* ---------- 匿名使用統計（只有管理員看得到，用來做數據分析） ---------- */
 function bump(kind, key) {
-  if (!db || !F || !/^[a-z]{2,8}$/.test(kind)) return;
+  if (!db || !F || S.mode !== 'ready' || !['fav', 'follow', 'mob', 'mode', 'out', 'plan'].includes(kind)) return; // 只計會員
   const id = kind + '_' + String(key).replace(/[\/]/g, '').slice(0, 50); if (id.length < 4) return;
   F.setDoc(F.doc(db, 'counts', id), { v: F.increment(1) }, { merge: true }).catch(() => { });
 }
@@ -2821,10 +2920,11 @@ function ruleFraud(t) {
 
 /* ---------- 我的：登入、註冊、驗證、實名資料、帳號頁 ---------- */
 function vMe() {
-  if (S.mode === 'off') return '<h2 class="vt">我的 FANVERSE</h2><div class="card gate"><div class="gate-ic">⚠️</div><div class="ptitle">帳號系統暫時無法使用</div><p class="psub">' + esc(S.note) + '</p></div>';
+  if (S.mode === 'off') return '<h2 class="vt">我的 FANVERSE</h2><div class="card gate"><div class="gate-ic">⚠️</div><div class="ptitle">帳號系統暫時無法使用</div><p class="psub">' + esc(S.note) + '</p>' + (S.retry ? '<div class="actions"><button class="btn pink" data-act="retryAcct">重試</button><button class="btn line" data-act="signOut">登出</button></div>' : '') + '</div>';
   if (S.mode === 'loading') return '<h2 class="vt">我的 FANVERSE</h2><div class="empty">載入中…</div>';
   if (S.mode === 'out') return vAuth();
   if (S.mode === 'verify') return vVerify();
+  if (S.mode === 'retired') return vRetired();
   if (S.mode === 'profile') return vProfileForm();
   return vAccount();
 }
@@ -2856,6 +2956,12 @@ function vVerify() {
     '<div id="authErr"></div><div class="actions"><button class="btn pink" style="flex:1" data-act="checkVerified">我已完成驗證</button><button class="btn line" data-act="resendVerify">重新寄送</button></div>' +
     '<button class="linkbtn" data-act="signOut">換一個帳號登入</button></div>';
 }
+function vRetired() {
+  return '<h2 class="vt">帳號刪除尚未完成</h2>' +
+    '<div class="formcard"><p style="margin:0;font-size:14px;line-height:1.8">你之前要求刪除這個帳號，但過程中斷了。帳號已停止使用，請按下面的按鈕把剩下的資料刪完。</p>' +
+    '<button class="btn danger full" style="margin-top:14px" data-act="deleteAcct">繼續刪除</button>' +
+    '<button class="linkbtn" data-act="signOut">登出</button></div>';
+}
 function vProfileForm() {
   return '<h2 class="vt">填寫實名資料</h2><p class="vsub">FANVERSE 採實名制，讓線下見面更安心</p>' +
     '<form id="profF" class="formcard" novalidate autocomplete="off">' +
@@ -2865,7 +2971,8 @@ function vProfileForm() {
     '<div class="lock">🔒 <span>身分證字號僅用於註冊時核對，<b>不會儲存</b>。性別會依字號自動判定。</span></div>' +
     '<label class="f" for="pfNick">暱稱（其他人會看到）</label><input class="in" id="pfNick" maxlength="20" required placeholder="例：小安">' +
     '<div class="hint">其他會員看得到：暱稱、性別、年齡區間、實名徽章。真實姓名只在雙方都確認同行或交易後，才會各自顯示給對方。</div>' +
-    '<div id="guardianBox" hidden><label class="check"><input type="checkbox" id="pfGuardian"><span>我未滿 18 歲，我的法定代理人（父母或監護人）已閱讀隱私權政策並同意我註冊。未成年帳號的姓名與年齡不會公開，也不能參加住宿分攤。</span></label></div>' +
+    '<label class="check"><input type="checkbox" id="pfHide"><span>不公開我的年齡區間</span></label>' +
+    '<div id="guardianBox" hidden><label class="check"><input type="checkbox" id="pfGuardian"><span>我未滿 18 歲，我的法定代理人（父母或監護人）已閱讀隱私權政策並同意我註冊。未成年帳號的姓名與年齡不會公開，也不能發起或參加包車、住宿、旅伴等同行團。</span></label></div>' +
     '<label class="check"><input type="checkbox" id="pfTrue"><span>我確認以上資料屬實。冒用他人身分可能觸犯刑法偽造文書及詐欺等罪。</span></label>' +
     '<div id="authErr"></div><button class="btn pink full" style="margin-top:14px" type="submit">完成實名註冊</button>' +
     '<button type="button" class="linkbtn" data-act="signOut">登出</button></form>';
@@ -2893,7 +3000,7 @@ function vAccount() {
     '<div class="rowline"><span class="muted">真實姓名</span><span>' + esc(q ? q.realName : '') + '</span></div>' +
     '<div class="rowline"><span class="muted">出生日期</span><span>' + (bd ? bd.getFullYear() + '/' + (bd.getMonth() + 1) + '/' + bd.getDate() : '') + '</span></div>' +
     '<div class="rowline"><span class="muted">登入信箱</span><span>' + esc(S.user.email) + '</span></div>' +
-    (p.minor ? '<div class="hint">你的帳號目前不公開姓名與年齡，也無法參與包車與住宿行程。滿 18 歲後重新登入會自動更新。</div>' : '') + '</div>' +
+    (p.minor ? '<div class="hint">你的帳號目前不公開姓名與年齡，也無法發起或參加包車、住宿、旅伴等同行團。滿 18 歲後重新登入就能使用。</div>' : '') + '</div>' +
     (isPlus() ? '<div class="card plushero"><div class="rowline"><span><b>✦ FANVERSE Plus</b><br><span class="small muted">' + (S.plus.autoRenew ? fmtDay(S.plus.until) + ' 自動續訂' : fmtDay(S.plus.until) + ' 到期') + '</span></span><button class="btn line" data-act="tab" data-v="plus">管理</button></div></div>'
       : '<div class="card plushero"><div class="rowline"><span><b>升級 FANVERSE Plus</b><br><span class="small muted">收藏不限量、新場次通知、分帳、應援色主題</span></span><button class="btn pink" data-act="tab" data-v="plus">NT$49／月</button></div></div>') +
     mobCard() + pushCard() + favCard() + myGroupsCard() + (isAdmin() ? '<button class="btn pink full" style="margin-bottom:12px" data-act="tab" data-v="admin">🛠️ 管理員後台</button>' : '') +
@@ -3139,7 +3246,7 @@ async function doProfile(form) {
   try {
     const u = uid(), b = F.writeBatch(db);
     b.set(F.doc(db, 'private', u), { realName: name, birthday: F.Timestamp.fromDate(bd), guardianConsent: minor, consentVersion: 'v1', consentAt: F.serverTimestamp(), idCheckedAt: F.serverTimestamp() });
-    b.set(F.doc(db, 'users', u), { nickname: nick, gender: idr.gender, ageBand: minor ? '' : ageBandOf(bd), minor, verified: 'id-format', createdAt: F.serverTimestamp(), updatedAt: F.serverTimestamp() });
+    b.set(F.doc(db, 'users', u), { nickname: nick, gender: idr.gender, ageBand: minor || $('#pfHide').checked ? AGE_HIDE : ageBandOf(bd), verified: 'id-format', createdAt: F.serverTimestamp(), updatedAt: F.serverTimestamp() });
     await b.commit();
     toast('實名註冊完成！');
     onUser(auth.currentUser);
@@ -3165,24 +3272,29 @@ async function onUser(u) {
     try { await A.reload(u); } catch (e) { }
     if (!u.emailVerified) { S.mode = 'verify'; render(); return; }
   }
-  S.mode = 'loading'; render();
+  S.mode = 'loading'; S.retry = false; render();
   try {
     await u.getIdToken(true);
-    const [p, q] = await Promise.all([F.getDoc(F.doc(db, 'users', u.uid)), F.getDoc(F.doc(db, 'private', u.uid))]);
+    const [p, q, rt] = await Promise.all([F.getDoc(F.doc(db, 'users', u.uid)), F.getDoc(F.doc(db, 'private', u.uid)), F.getDoc(F.doc(db, 'retired', u.uid)).catch(() => null)]);
+    // 讀不到刪除紀錄不能當成「沒有」：先不放行，讓會員重試
+    if (!rt) { S.mode = 'off'; S.retry = true; S.note = '目前無法確認帳號狀態，所以先不開放會員功能。你的資料沒有遺失，請稍後按「重試」。場次情報與行程規劃仍可使用。'; render(); return; }
+    if (rt.exists()) { S.mode = 'retired'; render(); return; } // 上次刪除帳號沒有完成，只能繼續刪除
     if (p.exists() && q.exists()) {
-      S.profile = p.data(); S.priv = q.data(); S.pub[u.uid] = S.profile; S.mode = 'ready'; S.push = !!loadLS('fv_push', 0); loadMob();
+      S.profile = p.data(); S.priv = q.data(); S.pub[u.uid] = S.profile; S.mode = 'ready'; countVisit(); S.push = !!loadLS('fv_push', 0); loadMob();
       await refreshAgeBand();
       startListeners();
     } else S.mode = 'profile';
-  } catch (e) { S.mode = 'off'; S.note = '讀取帳號資料失敗：' + errMsg(e); }
+  } catch (e) { S.mode = 'off'; S.retry = true; S.note = '讀取帳號資料失敗：' + errMsg(e); }
   render();
 }
 // 年齡區間與未成年狀態隨時間改變時自動更新
 async function refreshAgeBand() {
   const bd = S.priv.birthday && S.priv.birthday.toDate ? S.priv.birthday.toDate() : null; if (!bd) return;
-  const minor = !isAdult(bd), band = minor ? '' : ageBandOf(bd);
-  if (minor === S.profile.minor && band === S.profile.ageBand) return;
-  try { await F.updateDoc(F.doc(db, 'users', uid()), { minor, ageBand: band, updatedAt: F.serverTimestamp() }); Object.assign(S.profile, { minor, ageBand: band }); } catch (e) { }
+  // 是否未成年只在自己的裝置上由生日計算，不寫進公開檔案
+  const minor = !isAdult(bd), cur = S.profile.ageBand, band = minor || cur === AGE_HIDE ? AGE_HIDE : ageBandOf(bd), old = 'minor' in S.profile;
+  S.profile.minor = minor;
+  if (!old && band === cur) return;
+  try { await F.updateDoc(F.doc(db, 'users', uid()), { minor: F.deleteField(), ageBand: band, updatedAt: F.serverTimestamp() }); S.profile.ageBand = band; } catch (e) { }
 }
 // 為了省資料庫讀取量：同行與周邊資料只在使用者打開該頁（或「我的」）時才開始讀，每次最多讀最新 40 筆
 const FEED_LIMIT = 40;
@@ -3223,6 +3335,7 @@ function startListeners() {
     S.blocks = {}; snap.docs.forEach(d => { S.blocks[d.id] = true; }); renderData(); if (S.group) renderMsgs();
   }, () => { }));
   S.unsubs.push(F.onSnapshot(F.doc(db, 'subs', u), snap => {
+    if (snap.exists() && 'guardian' in snap.data()) moveGuard(snap.data());
     S.plus = snap.exists() ? cleanSub(snap.data()) : null; applyTheme(); plusAutoRenew(); checkNewShows(); render();
   }, () => { }));
   S.unsubs.push(F.onSnapshot(F.doc(db, 'bans', u), snap => {
@@ -3235,6 +3348,8 @@ function startListeners() {
     S.myReveals = {}; snap.docs.forEach(d => { S.myReveals[d.id] = true; }); loadPubs(Object.keys(S.myReveals)); renderData();
   }, () => { }));
 }
+// 刪除貼文時同一批寫下刪除紀錄，之後同一編號不能再被使用
+function buryPost(b, type, id) { b.set(F.doc(db, 'tomb', type + '_' + id), { at: F.serverTimestamp() }); b.delete(F.doc(db, POST_COL[type], id)); }
 function targetRef(type, id, who) { return type === 'ride' ? F.doc(db, 'rides', id, 'requests', who) : F.doc(db, 'trades', id, 'interests', who); }
 function syncItems(items) {
   Object.keys(S.itemUnsubs).forEach(k => { if (!items[k]) { S.itemUnsubs[k](); delete S.itemUnsubs[k]; delete S.myStatus[k]; } });
@@ -3281,7 +3396,7 @@ function apply(type, id, force) {
   return withLock(type + id, async () => {
     if (type === 'ride') {
       const r = rideById(id); if (!r) return toast('找不到這個媒合');
-      if ((r.kind === '住宿' || r.kind === '包車') && S.profile.minor) return toast('此用戶無法參與行程');
+      if (S.profile.minor) return toast('此用戶無法參與行程');
       const pend = Object.keys(S.myStatus).filter(k => k.startsWith('ride_') && S.myStatus[k] === 'pending').length;
       if (pend >= MAX_PENDING) return openSheet('先等一下', '<p style="font-size:14px;line-height:1.8">你已經有 ' + pend + ' 筆同行申請在等發起人確認，最多同時 ' + MAX_PENDING + ' 筆。可以先取消不需要的申請，或等對方回覆。</p><button class="btn line full" data-act="close">知道了</button>');
       const chk = await checkConflicts(r);
@@ -3391,7 +3506,7 @@ async function deletePost(type, id) {
       const reqs = await F.getDocs(F.collection(db, col, id, sub));
       const b = F.writeBatch(db);
       reqs.docs.forEach(d => { b.delete(d.ref); if (d.data().status === 'accepted' && S.myReveals[d.id]) b.delete(F.doc(db, 'reveals', uid(), 'to', d.id)); });
-      b.delete(F.doc(db, col, id));
+      buryPost(b, type, id);
       await b.commit(); S.rideCount = {}; closeSheet(); toast('已刪除');
     } catch (e) { toast(errMsg(e)); }
   });
@@ -3644,10 +3759,9 @@ async function delRefs(refs) { for (let i = 0; i < refs.length; i += 400) { cons
 
 /* ---------- 發文 ---------- */
 function rideForm() {
-  const minor = S.profile.minor;
+  if (S.profile.minor) return toast('此用戶無法參與行程');
   openSheet('發起同行媒合',
-    '<form id="rideF" novalidate><label class="f">類型</label><div class="seg" id="rkSeg">' + ['包車', '住宿', '旅伴'].filter(k => !(minor && k !== '旅伴')).map((k, i) => '<button type="button" class="' + (i === 0 ? 'on' : '') + '" data-act="seg" data-v="' + k + '">' + k + '</button>').join('') + '</div>' +
-    (minor ? '<div class="hint">此用戶無法參與行程（包車、住宿），可以發起或參加「旅伴」。</div>' : '') +
+    '<form id="rideF" novalidate><label class="f">類型</label><div class="seg" id="rkSeg">' + ['包車', '住宿', '旅伴'].map((k, i) => '<button type="button" class="' + (i === 0 ? 'on' : '') + '" data-act="seg" data-v="' + k + '">' + k + '</button>').join('') + '</div>' +
     '<label class="f" for="rCIn">場次</label>' + pickerHtml('rC', S.matchConcert || firstId(), PK_OPT.rC) +
     '<div id="rDBox">' + rideDateSel(S.matchConcert || firstId()) + '</div>' +
     '<label class="f" for="rT">標題</label><input class="in" id="rT" maxlength="40" required placeholder="例：台中出發・高雄巨蛋包車">' +
@@ -3714,13 +3828,13 @@ function compress(file, max) {
 }
 function sheetErr(msg) { const b = $('#sheetErr'); if (b) b.innerHTML = msg ? '<div class="err">' + esc(msg) + '</div>' : ''; }
 async function submitRide(form) {
-  const kind = segVal('rkSeg') || (S.profile.minor ? '旅伴' : '包車');
+  const kind = segVal('rkSeg') || '包車';
   const title = cleanText($('#rT').value, 40), from = cleanText($('#rF').value, 30), note = cleanText($('#rNote').value, 120);
   const capacity = Math.round(num($('#rN').value, 0)), cost = Math.round(num($('#rCost').value, 0));
   if (!title || !from) return sheetErr('請填標題和出發地');
   if (capacity < 2 || capacity > 50) return sheetErr('人數上限要在 2 到 50 之間');
   if (cost < 0 || cost > 20000) return sheetErr('費用要在 0 到 20,000 之間');
-  if ((kind === '住宿' || kind === '包車') && S.profile.minor) return sheetErr('此用戶無法參與行程');
+  if (S.profile.minor) return sheetErr('此用戶無法參與行程');
   const concertId = $('#rC').value, c = C(concertId); if (!c) return sheetErr('請選擇場次');
   const data = { kind, concertId, title, from, capacity, cost, note, owner: uid(), createdAt: F.serverTimestamp(), memberCount: 0 };
   const dv = $('#rD') ? $('#rD').value : ''; data.day = c.d.some(x => x[0] === dv) ? dv : c.d[0][0]; // 一律記日期：之後就算加開場次也不會對錯天
@@ -3765,6 +3879,7 @@ async function submitTrade(form) {
 /* ---------- 帳號管理 ---------- */
 function editNick() {
   openSheet('修改暱稱', '<form id="nickF" novalidate><label class="f" for="nkIn">新暱稱</label><input class="in" id="nkIn" maxlength="20" value="' + esc(S.profile.nickname) + '">' +
+    (S.profile.minor ? '' : '<label class="check"><input type="checkbox" id="nkHide"' + (S.profile.ageBand === AGE_HIDE ? ' checked' : '') + '><span>不公開我的年齡區間</span></label>') +
     '<div class="hint">真實姓名、出生日期與性別在實名註冊後不能自行修改。</div><div id="sheetErr"></div><button class="btn pink full" style="margin-top:14px" type="submit">儲存</button></form>');
 }
 async function submitNick(form) {
@@ -3773,7 +3888,9 @@ async function submitNick(form) {
   busyBtn(form, true, '儲存中…');
   try {
     const bd = S.priv.birthday.toDate(), minor = !isAdult(bd);
-    await F.updateDoc(F.doc(db, 'users', uid()), { nickname: nick, minor, ageBand: minor ? '' : ageBandOf(bd), updatedAt: F.serverTimestamp() });
+    const band = minor || ($('#nkHide') && $('#nkHide').checked) ? AGE_HIDE : ageBandOf(bd);
+    await F.updateDoc(F.doc(db, 'users', uid()), { nickname: nick, minor: F.deleteField(), ageBand: band, updatedAt: F.serverTimestamp() });
+    S.profile.ageBand = band;
     S.profile.nickname = nick; S.pub[uid()] = S.profile; closeSheet(); render(); toast('已更新暱稱');
   } catch (e) { sheetErr(errMsg(e)); busyBtn(form, false, '儲存'); }
 }
@@ -3795,27 +3912,31 @@ async function deleteAccount(form) {
   try {
     await A.reauthenticateWithCredential(user, A.EmailAuthProvider.credential(user.email, pw));
     stopListeners();
+    // 先寫下帳號刪除紀錄：之後不能再發文，也不能用同一帳號重建實名資料；中斷後可以從這裡繼續
+    const rt = F.doc(db, 'retired', u); if (!(await F.getDoc(rt)).exists()) await F.setDoc(rt, { at: F.serverTimestamp() });
+    const failed = [], miss = what => () => { failed.push(what); return { docs: [] }; };
     const del = async refs => { for (let i = 0; i < refs.length; i += 400) { const b = F.writeBatch(db); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); } };
     for (const [col, sub] of [['rides', 'requests'], ['trades', 'interests']]) {
       const mine = await F.getDocs(F.query(F.collection(db, col), F.where('owner', '==', u)));
-      for (const d of mine.docs) { if (col === 'rides') await del(await rideExtraRefs(d.id, Object.assign({}, d.data(), { id: d.id }))); const reqs = await F.getDocs(F.collection(db, col, d.id, sub)); await del(reqs.docs.map(x => x.ref).concat([d.ref])); }
+      for (const d of mine.docs) { if (col === 'rides') await del(await rideExtraRefs(d.id, Object.assign({}, d.data(), { id: d.id }))); const reqs = await F.getDocs(F.collection(db, col, d.id, sub)); await del(reqs.docs.map(x => x.ref)); const b = F.writeBatch(db); buryPost(b, col === 'rides' ? 'ride' : 'trade', d.id); await b.commit(); }
     }
     // 在別人團裡的發言也一起刪
     const chats = await F.getDocs(F.collection(db, 'myChats', u, 'rides'));
     for (const d of chats.docs) {
-      const ms = await F.getDocs(F.query(F.collection(db, 'rides', d.id, 'chat'), F.where('uid', '==', u))).catch(() => ({ docs: [] }));
-      await del(ms.docs.map(x => x.ref).concat([F.doc(db, 'rides', d.id, 'chatLast', u)])).catch(() => { });
+      const ms = await F.getDocs(F.query(F.collection(db, 'rides', d.id, 'chat'), F.where('uid', '==', u))).catch(miss('聊天訊息'));
+      await del(ms.docs.map(x => x.ref).concat([F.doc(db, 'rides', d.id, 'chatLast', u)])).catch(miss('聊天訊息'));
       await del([d.ref]);
     }
     // 我刊登的讓票（含已下架、已過期）
-    const tks = await F.getDocs(F.query(F.collection(db, 'tickets'), F.where('owner', '==', u))); await del(tks.docs.map(d => d.ref));
+    // 會員檔案最後才刪；檔案已不在，代表上次讓票已經刪完，也沒有權限再查，直接跳過
+    if ((await F.getDoc(F.doc(db, 'users', u))).exists()) { const tks = await F.getDocs(F.query(F.collection(db, 'tickets'), F.where('owner', '==', u))); await del(tks.docs.map(d => d.ref)); }
     const items = await F.getDocs(F.collection(db, 'myRequests', u, 'items'));
     // 在別人團裡新增的行前清單與投票：要在撤回申請之前刪，撤回後就沒有權限了
     for (const d of items.docs) {
       const x = d.data(); if (x.type !== 'ride') continue; const rid = String(x.targetId);
-      const td = await F.getDocs(F.query(F.collection(db, 'rides', rid, 'todo'), F.where('by', '==', u))).catch(() => ({ docs: [] }));
-      await del(td.docs.map(y => y.ref)).catch(() => { });
-      await del([F.doc(db, 'rides', rid, 'votes', u)]).catch(() => { });
+      const td = await F.getDocs(F.query(F.collection(db, 'rides', rid, 'todo'), F.where('by', '==', u))).catch(() => ({ docs: [] })); // 沒有成團或已退出時讀不到，見隱私權政策
+      await del(td.docs.map(y => y.ref)).catch(miss('行前清單'));
+      await del([F.doc(db, 'rides', rid, 'votes', u)]).catch(miss('投票'));
     }
     const refs = [];
     items.docs.forEach(d => { const x = d.data(); if (x.type === 'ride' || x.type === 'trade') refs.push(targetRef(x.type, String(x.targetId), u)); refs.push(d.ref); });
@@ -3823,13 +3944,13 @@ async function deleteAccount(form) {
     const fx = await F.getDocs(F.collection(db, 'myFixes', u, 'k'));
     await del(fx.docs.map(d => { const i = d.id.indexOf('_'); return F.doc(db, 'fixes', d.id.slice(0, i), 'r', u + '_' + d.id.slice(i + 1)); }).concat(fx.docs.map(d => d.ref)));
     // 私訊：刪掉自己的發言並結束私訊
-    const dms = await F.getDocs(F.query(F.collection(db, 'dms'), F.where('users', 'array-contains', u))).catch(() => ({ docs: [] }));
+    const dms = await F.getDocs(F.query(F.collection(db, 'dms'), F.where('users', 'array-contains', u))).catch(miss('私訊'));
     for (const d of dms.docs) {
-      const ms = await F.getDocs(F.query(F.collection(db, 'dms', d.id, 'm'), F.where('uid', '==', u))).catch(() => ({ docs: [] }));
-      await del(ms.docs.map(x => x.ref).concat([F.doc(db, 'dms', d.id, 'last', u)])).catch(() => { });
-      await F.updateDoc(d.ref, { status: 'closed' }).catch(() => { });
+      const ms = await F.getDocs(F.query(F.collection(db, 'dms', d.id, 'm'), F.where('uid', '==', u))).catch(miss('私訊'));
+      await del(ms.docs.map(x => x.ref).concat([F.doc(db, 'dms', d.id, 'last', u)])).catch(miss('私訊'));
+      await F.deleteDoc(d.ref).catch(() => F.updateDoc(d.ref, { status: 'closed' }).catch(miss('私訊'))); // 對方也刪帳號了才能整個刪掉，否則先結束
     }
-    await del([F.doc(db, 'cool', u), F.doc(db, 'subs', u), F.doc(db, 'prefs', u), F.doc(db, 'push', u)]);
+    await del([F.doc(db, 'cool', u), F.doc(db, 'subs', u), F.doc(db, 'subGuard', u), F.doc(db, 'prefs', u), F.doc(db, 'push', u)]);
     // 我寫的評價、別人給我的評價、我的封鎖名單
     const mr = await F.getDocs(F.collection(db, 'myRevs', u, 'k'));
     await del(mr.docs.map(d => { const i = d.id.indexOf('_'); return F.doc(db, 'reviews', d.id.slice(0, i), 'r', d.id.slice(i + 1) + '_' + u); }).concat(mr.docs.map(d => d.ref)));
@@ -3841,7 +3962,9 @@ async function deleteAccount(form) {
     await del(rv.docs.map(d => d.ref));
     await del([F.doc(db, 'users', u), F.doc(db, 'private', u)]);
     await A.deleteUser(user);
-    closeSheet(); toast('帳號與資料已刪除');
+    closeSheet();
+    if (failed.length) openSheet('帳號已刪除', '<p style="line-height:1.8;margin:0">有部分資料沒有刪除成功，請來信告訴我們，我們會協助處理。</p><p translate="no"><a href="mailto:yehudimao@gmail.com">yehudimao@gmail.com</a></p><p><span>未刪除的項目：</span>' + [...new Set(failed)].map(x => '<span class="pill">' + x + '</span>').join(' ') + '</p>');
+    else toast('帳號與資料已刪除');
   } catch (e) { sheetErr(errMsg(e)); busyBtn(form, false, '永久刪除'); }
 }
 
@@ -3937,6 +4060,8 @@ document.addEventListener('click', e => {
     case 'adminDel': adminDelPost(el.dataset.type, id); break;
     case 'admDismiss': admAct('dismiss', id); break;
     case 'admFbDone': admAct('fbDone', id); break;
+    case 'adm1': admAct(v, id); break;
+    case 'retryAcct': if (auth && auth.currentUser) onUser(auth.currentUser); break;
     case 'admTkRestore': admAct('tkRestore', id); break;
     case 'fbType': fbKeep(); S.fbType = el.dataset.v; render(); break;
     case 'sendFb': sendFb(); break;
@@ -4045,7 +4170,6 @@ async function boot() {
     if (acM) { try { acM.initializeAppCheck(app, { provider: new acM.ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: false }); } catch (e) { } }
     auth = A.getAuth(app); auth.languageCode = LANG === 'zh' ? 'zh-TW' : LANG;
     db = F.getFirestore(app);
-    countVisit();
     A.onAuthStateChanged(auth, onUser);
   } catch (e) { S.mode = 'off'; S.note = '無法連線到帳號系統，請檢查網路後重新整理'; render(); }
 }
