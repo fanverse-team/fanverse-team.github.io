@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-TK02VwToWhvNQeJIdDx9/bJpe875iMicgXO3NRtCod8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://www.google.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://*.firebaseapp.com https://www.google.com https://recaptcha.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-sFVbUHRf8pluKY1Rg7N2gxq0i3oV3fe4RSxvqeF2tUo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://www.google.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://*.firebaseapp.com https://www.google.com https://recaptcha.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>FANVERSE 追星平台｜全台演唱會情報・同行媒合・周邊交換</title>
 <meta name="description" content="FANVERSE 是台灣的追星平台：整理全台演唱會、表演與展覽場次，找同場的追星夥伴、交換周邊、原價讓票，還能一鍵規劃追星行程與交通。">
@@ -3719,7 +3719,7 @@ function planHtml(r) {
   if (!c) return '<div class="empty">找不到這場演出的資料</div>';
   if (amOwner && (g.editing || !g.plan)) {
     const p = cleanGroupPlan(g.plan, r), sel = (id, list, v) => '<select class="in" id="' + id + '">' + list.map(x => '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
-    const dates = c.d.map((x, i) => '<option value="' + i + '"' + (i === p.dateIdx ? ' selected' : '') + '>' + dinfo(x[0]).full + (x[1] ? ' ' + esc(tm(x[1])) : '') + '</option>').join('');
+    const dates = c.d.slice(0, 40).map((x, i) => '<option value="' + i + '"' + (i === p.dateIdx ? ' selected' : '') + '>' + dinfo(x[0]).full + (x[1] ? ' ' + esc(tm(x[1])) : '') + '</option>').join('');
     return '<div class="safe">🗺️ 由發起人設定一次，全團成員都會看到同一份行程，也都能下載成同樣格式的行程圖。</div>' +
       '<form id="gPlanF">' + (c.d.length > 1 && rideIdx(r) === null ? '<label class="f" for="gDate">場次</label><select class="in" id="gDate">' + dates + '</select>' : '') +
       '<label class="f" for="gFrom">集合出發地區</label>' + sel('gFrom', Object.keys(REGIONS), p.from) +
@@ -3744,7 +3744,7 @@ async function savePlan(form) {
   const p = {
     from: $('#gFrom').value, mode: $('#gMode').value, budget: $('#gBudget').value,
     go: $('#gGo').value, goTime: TIME_RE.test($('#gGoT').value) ? $('#gGoT').value : '', back: $('#gBack').value, backBy: TIME_RE.test($('#gBackBy').value) ? $('#gBackBy').value : '',
-    dateIdx: $('#gDate') ? Number($('#gDate').value) || 0 : (rideIdx(r) || 0)
+    dateIdx: $('#gDate') ? Number($('#gDate').value) || 0 : 0 // 團已經記了日期就用團的日期，這個欄位只給沒有日期的舊團用
   };
   p.stay = p.back === '當天' ? '當天來回' : p.back === '自動判斷' ? '自動判斷' : '住一晚'; // 舊版欄位，保留相容
   if (!REGIONS[p.from] || !MODES.includes(p.mode) || !GO_DAYS.includes(p.go) || !BACK_DAYS.includes(p.back) || !BUDGETS.includes(p.budget)) return sheetErr('選項不正確，請重新選擇');
@@ -3752,7 +3752,7 @@ async function savePlan(form) {
   try {
     await F.setDoc(F.doc(db, 'rides', g.id, 'meta', 'plan'), Object.assign(p, { updatedAt: F.serverTimestamp() }));
     g.editing = false; toast('已分享給全團'); renderGroup();
-  } catch (e) { sheetErr(errMsg(e)); busyBtn(form, false, '儲存並分享給全團'); }
+  } catch (e) { sheetErr(errMsg(e)); toast(errMsg(e)); busyBtn(form, false, '儲存並分享給全團'); } // 失敗時表單會重畫，所以另外用提示告知
 }
 // 刪除整團時一起刪：聊天訊息、發言時間紀錄、共用行程
 async function rideExtraRefs(id, r) {
