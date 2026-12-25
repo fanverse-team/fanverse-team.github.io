@@ -211,6 +211,11 @@ const HTYPE = { hotel: '飯店', hostel: '青年旅館', guest_house: '民宿', 
 
 // 來源有時（多半是早上）只回傳一部分活動：筆數突然少很多時，把還沒結束的舊活動補回來
 // 正常的更新每天至少一次，所以連續 5 天都偏少時，就當作來源真的變少，改用新資料
+// 來源沒有附票價、由人工到官方售票頁查證過的活動：每次更新都套用，以這裡的金額為準
+export const PRICE_FIX = {
+  k01052c39dfd3: 'NT$600、800、1,000、1,200' // 職男人生3 嘉義場 2027/1/8–1/10，四場相同；https://www.opentix.life/event/2115367404998193153（2026-12-25 查）
+};
+export const applyFix = list => { for (const e of list) if (PRICE_FIX[e.id]) e.price = PRICE_FIX[e.id]; return list; };
 const alive = e => (e.d && e.d.length && e.d[e.d.length - 1][0] >= TODAY) || (e.r && e.r[1] >= TODAY);
 export function fillShort(fresh, old, since) {
   const prev = (old || []).filter(alive), tally = l => l.reduce((m, e) => (m[e.cat] = (m[e.cat] || 0) + 1, m), {}), a = tally(prev), b = tally(fresh);
@@ -238,7 +243,7 @@ export async function run() {
   let events = buildEvents(raw, majors);
   const keep = (old.events || []).filter(e => failed.has(e.cat) && ((e.d && e.d[e.d.length - 1][0] >= TODAY) || (e.r && e.r[1] >= TODAY)));
   events = events.concat(keep);
-  const fixed = fillShort(events, old.events, old.short); events = fixed.events;
+  const fixed = fillShort(events, old.events, old.short); events = applyFix(fixed.events);
   if (fixed.since) console.log('⚠ 來源筆數突然變少，沿用還沒結束的舊活動 ' + fixed.add + ' 筆（從 ' + fixed.since + ' 起）');
   if (!raw.length && !keep.length) { console.log('沒有抓到任何資料，保留舊檔案'); return; }
 
