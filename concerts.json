@@ -1,30 +1,30 @@
 {
- "updated": "2026-12-28",
- "seq": 54,
+ "updated": "2026-12-29",
+ "seq": 55,
  "status": {
   "arena": {
    "ok": true,
-   "at": "2026-12-28",
+   "at": "2026-12-29",
    "count": 9
   },
   "tmc": {
    "ok": true,
-   "at": "2026-12-28",
+   "at": "2026-12-29",
    "count": 5
   },
   "wikiDome": {
    "ok": true,
-   "at": "2026-12-28",
+   "at": "2026-12-29",
    "count": 5
   },
   "wikiKH": {
    "ok": true,
-   "at": "2026-12-28",
-   "count": 5
+   "at": "2026-12-29",
+   "count": 6
   },
   "wikiStadium": {
    "ok": true,
-   "at": "2026-12-28",
+   "at": "2026-12-29",
    "count": 3
   }
  },
@@ -81,6 +81,7 @@
   {"id":"e29","artist":"張震嶽","genre":"華語","title":"國泰世華銀行 張震嶽「跟著感覺走」2027 台北演唱會","venue":"台北小巨蛋","d":[["2027-04-16","19:00"],["2027-04-17","19:00"],["2027-04-18","16:30"]],"src":["arena"],"auto":true,"priceCheckedAt":"2026-12-24","price":"NT$800–4,500","platform":"拓元售票","ticketUrl":"https://tixcraft.com/activity/detail/27_ayalkomod","note":"現場票價較高，以售票頁為準"},
   {"id":"e41","artist":"IU","genre":"韓流","title":"2027 IU WORLD TOUR CONCERT","venue":"台北大巨蛋","d":[["2027-04-17",""],["2027-04-18",""]],"src":["wikiDome"],"auto":true,"priceCheckedAt":"2026-12-27","price":"NT$2,980–7,980","autoPrice":true,"priceSrc":["2027 IU演唱會開搶！臺北大巨蛋、高雄世運開唱時間、票價座位、拓元售票資訊一次看","https://www.businesstoday.com.tw/article/category/183030/post/202612160079/"],"platform":"拓元售票","ticketUrl":"https://tixcraft.com/activity/detail/27_iu"},
   {"id":"e51","artist":"徐佳瑩","genre":"華語","title":"台新銀行 冠名贊助 徐佳瑩「人為什麼要唱歌」巡迴演唱會 台北場","venue":"台北小巨蛋","d":[["2027-04-24","19:00"],["2027-04-25","17:00"]],"src":["arena"],"auto":true,"priceCheckedAt":"2026-12-24","price":"NT$800–4,580","platform":"ibon 售票","ticketUrl":"https://ticket.ibon.com.tw/ActivityInfo/Details/40186","sale":"1/8 18:00 台新卡友優先購；1/9（六）10:00 全面開賣","note":"全場實名制","rn":"none","rnSrc":"https://ticket.ibon.com.tw/ActivityInfo/Details/40186"},
+  {"id":"e55","artist":"BABYMONSTER","genre":"韓流","title":"BABYMONSTER《CHOOM》","venue":"高雄巨蛋","d":[["2027-04-29",""],["2027-04-30",""]],"src":["wikiKH"],"auto":true,"priceCheckedAt":"2026-12-29"},
   {"id":"e38","artist":"Bruno Mars","genre":"歐美","title":"Bruno Mars - The Romantic Tour","venue":"高雄國家體育場","d":[["2027-05-01",""],["2027-05-02",""]],"src":["wikiStadium"],"auto":true,"priceCheckedAt":"2026-12-17","price":"NT$3,380（全票）","prices":[["陪同票","7,980"],["元，以及身障優惠票（陪同票）","2,990／2,690／2,490"]],"autoPrice":true,"priceSrc":["火星人布魯諾明年登高雄世運唱兩天！ 開賣日期、票價一次看","https://tw.news.yahoo.com/%E7%81%AB%E6%98%9F%E4%BA%BA%E5%B8%83%E9%AD%AF%E8%AB%BE%E6%98%8E%E5%B9%B4%E7%99%BB%E9%AB%98%E9%9B%84%E4%B8%96%E9%81%8B%E5%94%B1%E5%85%A9%E5%A4%A9-%E9%96%8B%E8%B3%A3%E6%97%A5%E6%9C%9F-%E7%A5%A8%E5%83%B9-%E6%AC%A1%E7%9C%8B-130000447.html"]}
  ]
 }
