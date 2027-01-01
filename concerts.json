@@ -1,30 +1,30 @@
 {
- "updated": "2027-01-01",
+ "updated": "2027-01-02",
  "seq": 56,
  "status": {
   "arena": {
    "ok": true,
-   "at": "2027-01-01",
+   "at": "2027-01-02",
    "count": 9
   },
   "tmc": {
    "ok": true,
-   "at": "2027-01-01",
+   "at": "2027-01-02",
    "count": 6
   },
   "wikiDome": {
    "ok": true,
-   "at": "2027-01-01",
+   "at": "2027-01-02",
    "count": 5
   },
   "wikiKH": {
    "ok": true,
-   "at": "2027-01-01",
+   "at": "2027-01-02",
    "count": 6
   },
   "wikiStadium": {
    "ok": true,
-   "at": "2027-01-01",
+   "at": "2027-01-02",
    "count": 3
   }
  },
@@ -78,7 +78,7 @@
   {"id":"e52","artist":"〈航海王〉動畫交響音樂會","genre":"華語","title":"〈航海王〉動畫交響音樂會","venue":"台北小巨蛋","d":[["2027-03-17",""]],"src":["arena"],"auto":true,"priceCheckedAt":"2026-12-31"},
   {"id":"e28","artist":"頑童 MJ116","genre":"華語","title":"頑童 MJ116《OGS》台北大巨蛋演唱會","venue":"台北大巨蛋","d":[["2027-03-20",""],["2027-03-21",""]],"src":["bw27","wikiDome"],"priceCheckedAt":"2026-12-22","price":"NT$1,280–5,280","autoPrice":true,"priceSrc":["頑童MJ116首度登上台北大巨蛋！2027演唱會3月連唱兩天，售票日期、票價資訊公開","https://www.elle.com/tw/entertainment/gossip/g74255322/mj116-taipei-dome/"]},
   {"id":"e45","artist":"THE HOUSE OF 溫蒂漫步 We","genre":"華語","title":"THE HOUSE OF 溫蒂漫步 Wendy Wander 2026-2027 ASIA TOUR IN TAIPEI","venue":"台北流行音樂中心","d":[["2027-03-27",""]],"src":["tmc"],"auto":true,"priceCheckedAt":"2026-12-21","price":"NT$1,500–2,500","autoPrice":true,"priceSrc":["快訊｜溫蒂漫步首登北流專場 3/27開唱 12/6中午KKTIX開賣","https://n.yam.com/Article/20261205805672"],"platform":"KKTIX","ticketUrl":"https://kklivetw.kktix.cc/events/thehouseofww"},
-  {"id":"e39","artist":"太妍","genre":"韓流","title":"太妍《TAEYEON CONCERT - F.L.Y.》","venue":"台北大巨蛋","d":[["2027-04-03","18:00"]],"src":["wikiDome"],"auto":true,"priceCheckedAt":"2026-12-31","price":"NT$3,880–6,680","prices":[["B1 看台身障席","NT$2,940"],["L2 看台身障席","NT$2,440"]],"platform":"拓元售票","sale":"12/26 12:00 官方會員預購；12/27（日）12:00 全面開賣"},
+  {"id":"e39","artist":"太妍","genre":"韓流","title":"太妍《TAEYEON CONCERT - F.L.Y.》","venue":"台北大巨蛋","d":[["2027-04-03","18:00"],["2027-04-04","18:00"]],"src":["wikiDome"],"auto":true,"priceCheckedAt":"2026-12-31","price":"NT$3,880–6,680","prices":[["B1 看台身障席","NT$2,940"],["L2 看台身障席","NT$2,440"]],"platform":"拓元售票","sale":"12/26 12:00 官方會員預購；12/27（日）12:00 全面開賣"},
   {"id":"e29","artist":"張震嶽","genre":"華語","title":"國泰世華銀行 張震嶽「跟著感覺走」2027 台北演唱會","venue":"台北小巨蛋","d":[["2027-04-16","19:00"],["2027-04-17","19:00"],["2027-04-18","16:30"]],"src":["arena"],"auto":true,"priceCheckedAt":"2026-12-24","price":"NT$800–4,500","platform":"拓元售票","ticketUrl":"https://tixcraft.com/activity/detail/27_ayalkomod","note":"現場票價較高，以售票頁為準"},
   {"id":"e41","artist":"IU","genre":"韓流","title":"2027 IU WORLD TOUR CONCERT","venue":"台北大巨蛋","d":[["2027-04-17",""],["2027-04-18",""]],"src":["wikiDome"],"auto":true,"priceCheckedAt":"2026-12-27","price":"NT$2,980–7,980","autoPrice":true,"priceSrc":["2027 IU演唱會開搶！臺北大巨蛋、高雄世運開唱時間、票價座位、拓元售票資訊一次看","https://www.businesstoday.com.tw/article/category/183030/post/202612160079/"],"platform":"拓元售票","ticketUrl":"https://tixcraft.com/activity/detail/27_iu"},
   {"id":"e51","artist":"徐佳瑩","genre":"華語","title":"台新銀行 冠名贊助 徐佳瑩「人為什麼要唱歌」巡迴演唱會 台北場","venue":"台北小巨蛋","d":[["2027-04-24","19:00"],["2027-04-25","17:00"]],"src":["arena"],"auto":true,"priceCheckedAt":"2026-12-24","price":"NT$800–4,580","platform":"ibon 售票","ticketUrl":"https://ticket.ibon.com.tw/ActivityInfo/Details/40186","sale":"1/8 18:00 台新卡友優先購；1/9（六）10:00 全面開賣","note":"全場實名制","rn":"none","rnSrc":"https://ticket.ibon.com.tw/ActivityInfo/Details/40186"},
